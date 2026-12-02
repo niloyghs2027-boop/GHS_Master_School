@@ -42,6 +42,15 @@
     // মালিকের Drive-এ যে নামে শেয়ার্ড ফোল্ডার তৈরি হবে (বদলাবেন না — বদলালে নতুন ফোল্ডার তৈরি হবে)
     SHARED_FOLDER_NAME: 'SmartSchoolERP_SharedData',
 
+    // প্রতিদিন সম্পূর্ণ ডাটার JSON ব্যাকআপ (যে ফাইলটি "ব্যাকআপ (.JSON)" বোতামে ডাউনলোড হয় হুবহু সেটি) তারিখ অনুযায়ী ফাইল করে
+    // শেয়ার্ড ফোল্ডারের ভেতরের FOLDER_NAME নামের সাব-ফোল্ডারে জমা হয়। ফাইলের নাম: School_Full_Backup_<EIIN>_<YYYY-MM-DD>.json
+    // কাজ করে: সেদিন প্রথম যে অনুমোদিত ব্যবহারকারী সফটওয়্যার খুলে লগইন করেন তখন (সার্ভার নেই, তাই কেউ না খুললে সেদিন নতুন ফাইল হয় না —
+    // কিন্তু কেউ না খুললে ডাটাও বদলায় না)। পুরোনো ব্যাকআপ নিজে থেকে মোছা হয় না।
+    DAILY_BACKUP: {
+      ENABLED: true,
+      FOLDER_NAME: 'DailyBackups'
+    },
+
     // কাজ না করলে এত মিনিট পর অটো লক হবে (0 = বন্ধ)। পেজ রিফ্রেশ করলেও এই সময় পর্যন্ত লগইন ধরে রাখা হয়
     IDLE_LOCK_MINUTES: 30,
 
@@ -92,7 +101,7 @@
   const ALL_STORES = ['settings'].concat(DATA_STORES);
   const KEYPATH = { settings: 'id', students: 'recordId', subjects: 'id', attendance: 'id', marks: 'id', qrattendance: 'id', fees: 'id' };
   const TOMB_KEEP_MS = 90 * 24 * 3600 * 1000;
-  const LS = { dirty: 'serp_sync_dirty_v2', mtime: 'serp_sync_mtime_v2', last: 'serp_sync_last_time', tomb: 'serp_tomb_v2', theme: 'serp_theme', sess: 'serp_sess_v1', act: 'serp_act_v1', gate: 'serp_gate_lock', credit: 'serp_credit_off', folder: 'serp_folder_v3', migrated: 'serp_migrated_v3' };
+  const LS = { dirty: 'serp_sync_dirty_v2', mtime: 'serp_sync_mtime_v2', last: 'serp_sync_last_time', tomb: 'serp_tomb_v2', theme: 'serp_theme', sess: 'serp_sess_v1', act: 'serp_act_v1', gate: 'serp_gate_lock', credit: 'serp_credit_off', folder: 'serp_folder_v3', migrated: 'serp_migrated_v3', daily: 'serp_daily_bk_day', dailyAt: 'serp_daily_bk_at' };
 
   const allowed = CONFIG.ALLOWED_EMAILS.map(e => String(e).trim().toLowerCase()).filter(Boolean);
   const OWNER = String(CONFIG.OWNER_EMAIL || allowed[0] || '').trim().toLowerCase();
@@ -548,7 +557,7 @@
 
     qs(str) { return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); },
 
-    resetFolder() { this.folderId = null; this.shared = false; lsDel(LS.folder); },
+    resetFolder() { this.folderId = null; this.shared = false; this.bkFolderId = null; this.bkParent = null; lsDel(LS.folder); },
 
     /** মালিকের তৈরি শেয়ার্ড ফোল্ডার খোঁজা (মালিক যাচাই করা হয় — অন্য কারও একই নামের ফোল্ডার ধরা হবে না) */
     async findFolder() {
@@ -671,6 +680,35 @@
       }
     },
 
+    /** শেয়ার্ড ফোল্ডারের ভেতরে দৈনিক-ব্যাকআপের সাব-ফোল্ডার (না থাকলে তৈরি)। আলাদা সাব-ফোল্ডার জরুরি: নইলে শত শত ব্যাকআপ ফাইল
+     *  মূল ফোল্ডারের তালিকা (pageSize=100) ভরে সিঙ্কের ডাটা-ফাইল খুঁজে পাওয়া আটকে দিত। */
+    bkFolderId: null,
+    bkParent: null,
+    async ensureBackupFolder() {
+      const parent = await this.ensureFolder();
+      if (this.bkFolderId && this.bkParent === parent) return this.bkFolderId;
+      const nm = CONFIG.DAILY_BACKUP.FOLDER_NAME;
+      const q = `'${parent}' in parents and mimeType='${FOLDER_MIME}' and name='${this.qs(nm)}' and trashed=false`;
+      const res = await this.req(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&orderBy=createdTime&pageSize=10&fields=files(id,name)`);
+      let f = ((await res.json()).files || [])[0];
+      if (!f) {
+        const c = await this.req('https://www.googleapis.com/drive/v3/files?fields=id,name', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: nm, mimeType: FOLDER_MIME, parents: [parent] })
+        });
+        f = await c.json();
+      }
+      this.bkFolderId = f.id; this.bkParent = parent;
+      return f.id;
+    },
+
+    /** ফোল্ডারের ভেতরে নির্দিষ্ট নামের ফাইল (সবচেয়ে পুরোনোটি) */
+    async findInFolder(folderId, name) {
+      const q = `'${folderId}' in parents and name='${this.qs(name)}' and trashed=false`;
+      const res = await this.req(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&orderBy=createdTime&pageSize=5&fields=files(id,name,modifiedTime,size)`);
+      return ((await res.json()).files || [])[0] || null;
+    },
+
     async modTime(id) {
       const res = await this.req(`https://www.googleapis.com/drive/v3/files/${id}?fields=modifiedTime`);
       return (await res.json()).modifiedTime;
@@ -681,8 +719,8 @@
       return res.text();
     },
 
-    async upload(existingId, name, jsonText) {
-      const parent = existingId ? null : await this.ensureFolder();
+    async upload(existingId, name, jsonText, parentId) {
+      const parent = existingId ? null : (parentId || await this.ensureFolder());
       const meta = existingId ? { name } : { name, parents: [parent] };
       const fields = 'id,modifiedTime';
       const method = existingId ? 'PATCH' : 'POST';
@@ -895,6 +933,7 @@
         if (Track.isDirty()) this.schedule(1500);
         this.setState(Track.isDirty() ? 'wait' : 'ok');
         if (localChanged) this.onRemoteChanges();
+        setTimeout(() => DailyBackup.maybe(), 1500);           // সিঙ্ক শেষ হলে দৈনিক ব্যাকআপের সুযোগ দেখা
         return true;
       } catch (e) {
         this.handleError(e);
@@ -1003,6 +1042,66 @@
     }
   };
 
+  /* ============================== দৈনিক Drive ব্যাকআপ ============================== */
+  const DailyBackup = {
+    running: false,
+    lastTry: 0,
+    lastErr: '',
+
+    todayStr() {                                  // স্থানীয় তারিখ (UTC নয় — বাংলাদেশে রাত ১২টা–ভোর ৬টায় আগের দিন দেখাত)
+      const d = new Date(), p = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    },
+    doneDay() { return lsGet(LS.daily) || ''; },
+    fileName(day) {
+      const eiin = String((App.settings && App.settings.eiin) || '').replace(/[^\w-]/g, '') || 'NA';
+      return `School_Full_Backup_${eiin}_${day}.json`;
+    },
+    canRun() {
+      const C = CONFIG.DAILY_BACKUP;
+      return !!(C && C.ENABLED) && Sync.enabled && Sync.appReady && !Sync.paused && !Sync.needAuth && navigator.onLine && !Session.locked;
+    },
+
+    /** স্বয়ংক্রিয়: সেদিনের ব্যাকআপ না হয়ে থাকলে, সিঙ্ক শান্ত থাকলে এবং শেষ চেষ্টার ৫ মিনিট পর */
+    maybe() {
+      if (this.running || !this.canRun()) return;
+      if (this.doneDay() === this.todayStr()) return;
+      if (Track.isDirty() || Sync.running) return;
+      if (Date.now() - this.lastTry < 5 * 60 * 1000) return;
+      this.run({}).catch(() => { /* ত্রুটি lastErr-এ আছে; পরে আবার চেষ্টা হবে */ });
+    },
+
+    /** opts.force = true হলে আজকের ফাইল থাকলেও নতুন ডাটা দিয়ে হালনাগাদ করে */
+    async run(opts) {
+      opts = opts || {};
+      if (this.running) return { busy: true };
+      this.running = true; this.lastTry = Date.now(); UI.refresh();
+      try {
+        const day = this.todayStr();               // মাঝরাতে তারিখ বদলালেও এই রানের ফাইলনাম স্থির
+        const name = this.fileName(day);
+        const folder = await Drive.ensureBackupFolder();
+        const existing = await Drive.findInFolder(folder, name);
+        let result;
+        if (existing && !opts.force) {
+          result = { name, skipped: true };       // আজকের ফাইল আগেই (অন্য ডিভাইস/ব্যবহারকারী) বানিয়েছে
+        } else {
+          const payload = App.buildBackupPayload ? await App.buildBackupPayload() : { meta: { app: 'SchoolERP_BD_v5', exportedAt: new Date().toISOString() } };
+          await Drive.upload(existing ? existing.id : null, name, JSON.stringify(payload, null, 2), folder);
+          result = { name, updated: !!existing };
+        }
+        lsSet(LS.daily, day); lsSet(LS.dailyAt, new Date().toISOString());
+        this.lastErr = '';
+        return result;
+      } catch (e) {
+        this.lastErr = 'ডেইলি ব্যাকআপ: ' + ((e && e.message) || e);
+        if (e && (e.status === 404 || e.status === 403)) Drive.bkFolderId = null;   // সাব-ফোল্ডার সরে/মুছে গেলে পরের বার আবার খুঁজবে
+        throw e;
+      } finally {
+        this.running = false; UI.refresh();
+      }
+    }
+  };
+
   /* ============================== ফ্লোটিং স্ট্যাটাস উইজেট ============================== */
   const UI = {
     el: null,
@@ -1016,9 +1115,11 @@
         <div id="serp-panel">
           <div class="row">👤 <b id="serp-p-mail"></b></div>
           <div class="row">☁ শেষ সিঙ্ক: <b id="serp-p-last">—</b></div>
+          <div class="row">🗓 দৈনিক ব্যাকআপ: <b id="serp-p-daily">—</b></div>
           <div class="row" style="color:#475569">🔄 অন্য ব্যবহারকারী/ডিভাইসের পরিবর্তন প্রতি ${Math.max(5, CONFIG.POLL_SEC)} সেকেন্ডে আসে</div>
           <div class="row" id="serp-p-err" style="color:#be123c;display:none"></div>
           <button class="b1" id="serp-b-sync" type="button">⟳ এখনই সিঙ্ক করুন</button>
+          <button class="b3" id="serp-b-daily" type="button">🗓 এখনই Drive-এ ব্যাকআপ নিন</button>
           <button class="b2" id="serp-b-restore" type="button">⬇ Drive থেকে সম্পূর্ণ রিস্টোর</button>
           <button class="b3" id="serp-b-credit" type="button">©</button>
           <button class="b3" id="serp-b-logout" type="button">⎋ লগআউট</button>
@@ -1039,6 +1140,16 @@
       $('#serp-b-sync', w).onclick = async () => {
         if (Sync.needAuth) return reconnect();
         await Sync.cycle({ manual: true, force: true });
+      };
+      $('#serp-b-daily', w).onclick = async () => {
+        if (Sync.needAuth) return reconnect();
+        try {
+          const r = await DailyBackup.run({ force: true });
+          App.toast && App.toast(r && r.name ? `Drive-এ ব্যাকআপ সম্পন্ন: ${r.name}` : 'ব্যাকআপ চলছে — একটু অপেক্ষা করুন');
+        } catch (e) {
+          if (e && e.reauth) { Sync.needAuth = true; Sync.setState('err', 'Drive সংযোগের মেয়াদ শেষ — স্ট্যাটাস বোতামে ক্লিক করে পুনরায় সংযোগ করুন'); }
+          else App.toast && App.toast('ডেইলি ব্যাকআপ ব্যর্থ: ' + ((e && e.message) || e), 'error');
+        }
       };
       $('#serp-b-restore', w).onclick = async () => {
         const c = await askChoice('Drive থেকে সম্পূর্ণ রিস্টোর', 'এই ডিভাইসের বর্তমান ডাটা Drive-এর ডাটা দিয়ে সম্পূর্ণ বদলে যাবে। (আগে একটি ব্যাকআপ ফাইল ডাউনলোড হবে)', [
@@ -1076,7 +1187,14 @@
       const last = lsGet(LS.last);
       $('#serp-p-last', this.el).textContent = last ? fmtTime(last) : '—';
       const er = $('#serp-p-err', this.el);
-      const warn = Sync.lastError || Drive.shareWarn;
+      const dd = $('#serp-p-daily', this.el);
+      if (dd) {
+        const d = lsGet(LS.daily);
+        dd.textContent = !(CONFIG.DAILY_BACKUP && CONFIG.DAILY_BACKUP.ENABLED) ? 'বন্ধ'
+          : DailyBackup.running ? 'চলছে…'
+          : d ? (d === DailyBackup.todayStr() ? `✓ আজ (${d})` : `শেষ: ${d}`) : 'এখনো হয়নি';
+      }
+      const warn = Sync.lastError || Drive.shareWarn || DailyBackup.lastErr;
       er.style.display = warn ? 'block' : 'none';
       er.textContent = warn;
     }
@@ -1165,7 +1283,7 @@
       if (wipe) {
         try { App.db.db && App.db.db.close(); } catch (e) { /* ignore */ }
         await new Promise(res => { const r = indexedDB.deleteDatabase(DB_NAME); r.onsuccess = r.onerror = r.onblocked = () => res(); setTimeout(res, 1500); });
-        [LS.dirty, LS.mtime, LS.last, LS.tomb, LS.theme, LS.act, LS.folder, 'serp_legacy_done'].forEach(lsDel);
+        [LS.dirty, LS.mtime, LS.last, LS.tomb, LS.theme, LS.act, LS.folder, LS.daily, LS.dailyAt, 'serp_legacy_done'].forEach(lsDel);
       }
       try { if (Auth.token) google.accounts.oauth2.revoke(Auth.token, () => {}); } catch (e) { /* ignore */ }
       Auth.clear();
@@ -1337,5 +1455,5 @@
 
   // ভেতরের অবজেক্ট (টোকেন-সহ) সাধারণত বাইরে খোলা থাকে না। শুধু টেস্ট/ডিবাগে চালু করুন।
   if (CONFIG.DEBUG) window.__SERP = { Sync, Auth, Drive, Merge, Track, CONFIG };
-  if (window.__SERP_TEST) window.__SERP_TEST_API = { Merge, Track, KEYPATH, Sync, Auth, Drive };
+  if (window.__SERP_TEST) window.__SERP_TEST_API = { Merge, Track, KEYPATH, Sync, Auth, Drive, DailyBackup, UI };
 })();
