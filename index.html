@@ -1474,8 +1474,8 @@
         <div id="mark-view-config" class="hidden modern-card p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
             <div>
-              <h3 class="font-extrabold text-blue-900 dark:text-blue-300">ধাপ ৪: বাংলাদেশ শিক্ষা বোর্ড (NCTB) বিষয় কাঠামো (বাংলা ১ম/২য় ও ইংরেজি ১ম/২য় পত্র আলাদা)</h3>
-              <p class="text-xs text-slate-500">৬ষ্ঠ-৮ম শ্রেণীতে বাংলা ২য় ও ইংরেজি ২য় পত্রে ৫০ নম্বর এবং ৯ম-১০ম শ্রেণীতে ১০০ নম্বরের বোর্ড স্ট্যান্ডার্ড বন্টন দেওয়া আছে।</p>
+              <h3 class="font-extrabold text-blue-900 dark:text-blue-300">ধাপ ৪: বিষয় ও নম্বর বন্টন কনফিগারেশন (NCTB ডিফল্ট + আপনার ইচ্ছামতো এডিট ও ব্লক)</h3>
+              <p class="text-xs text-slate-500">ডিফল্টে বোর্ড স্ট্যান্ডার্ড বন্টন দেওয়া আছে। নিচের টেবিলে ✏️ এডিট চেপে যেকোনো বিষয়ের নাম ও নম্বর বন্টন (লিখিত/MCQ/ব্যবহারিক) বদলাতে পারবেন, আর "ব্লক" অংশে বিষয় মিলিয়ে পাস-ফেলের নিয়ম ঠিক করতে পারবেন। ডিফল্টে ফিরতে চাইলে ডানের রিসেট বোতাম আছে।</p>
             </div>
             <button onclick="App.resetDefaultSubjects()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
               ↺ ডিফল্ট NCTB কারিকুলামে রিসেট করুন
@@ -1509,6 +1509,8 @@
           </form>
 
           <div id="subject-config-table" class="overflow-x-auto"></div>
+
+          <div id="block-builder"></div>
         </div>
       </section>
 
@@ -2071,9 +2073,9 @@
     <button type="button" data-mtab="qratt" onclick="App.switchTab('qratt')"><span class="ic">📷</span><span>QR</span></button>
   </nav>
 
-  <script src="app.js?v=5.3"></script>
+  <script src="app.js?v=5.4"></script>
   <!-- নিরাপদ Google লগইন + Drive অটো-ব্যাকআপ (secure-login.js) -->
-  <script src="secure-login.js?v=5.2"></script>
+  <script src="secure-login.js?v=5.3"></script>
 
   <script>
   /* মোবাইল ইউআই সহায়ক (শুধু ছোট স্ক্রিনের আচরণ) */
