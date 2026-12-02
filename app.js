@@ -3178,7 +3178,7 @@ Object.assign(App, {
     }).join('');
 
     return `
-      <div class="page-break avoid-break marksheet-a4 ms-a4-full text-[11px] leading-snug" style="--row-pad:${r.subDetails.length <= 8 ? 9 : r.subDetails.length <= 10 ? 7 : r.subDetails.length <= 12 ? 5 : 4}px">
+      <div class="page-break avoid-break marksheet-a4 ms-a4-full text-[11px] leading-snug" ${isNineTen && (mode === 'Half-Yearly' || mode === 'Annual') ? 'data-ms-fit="1"' : ''} style="--row-pad:${r.subDetails.length <= 8 ? 9 : r.subDetails.length <= 10 ? 7 : r.subDetails.length <= 12 ? 5 : 4}px">
         ${this.settings.logo ? `<img src="${this.settings.logo}" class="marksheet-watermark" alt="Watermark" />` : ''}
 
         <div class="marksheet-content space-y-2">
@@ -3334,6 +3334,34 @@ Object.assign(App, {
     document.getElementById('ms-preview-body').innerHTML = this.buildMarksheetCardHTML(r, cls, grp, mode, highestBySub, results.length);
     const md = document.getElementById('marksheet-preview-modal');
     md.classList.remove('hidden'); md.classList.add('flex');
+    const body = document.getElementById('ms-preview-body');
+    this.fitMarksheetPages(body);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.fitMarksheetPages(body)).catch(() => {});
+  },
+
+  /**
+   * ৯ম–১০ম শ্রেণীর (অর্ধবার্ষিক/বার্ষিক) মার্কশিট: বিষয় বেশি হলে কনটেন্ট A4 পেজের চেয়ে লম্বা হয়ে নিচের অংশ
+   * (QR, স্বাক্ষর) কেটে যেত। এখানে মেপে দেখা হয়; লম্বা হলে প্রথমে সারির ফাঁক কমানো হয়, তারপরও না হলে
+   * কনটেন্ট সামান্য ছোট (zoom) করে পুরো পেজে বসানো হয়। যেখানে আগে থেকেই ঠিক ছিল সেখানে কিছুই বদলায় না।
+   */
+  fitMarksheetPages(root) {
+    try {
+      (root || document).querySelectorAll('.ms-a4-full[data-ms-fit]').forEach(sh => {
+        const content = sh.querySelector('.marksheet-content');
+        if (!content) return;
+        content.style.zoom = '';
+        const over = () => sh.scrollHeight > sh.clientHeight + 1;
+        if (!over()) return;
+        let pad = parseFloat(String(sh.style.getPropertyValue('--row-pad')).trim()) || 4;
+        while (over() && pad > 1) { pad -= 1; sh.style.setProperty('--row-pad', pad + 'px'); }
+        let z = 1, guard = 0;
+        while (over() && guard++ < 14 && z > 0.55) {
+          const ratio = (sh.clientHeight - 3) / sh.scrollHeight;
+          z = Math.max(0.55, z * Math.min(ratio, 0.99));
+          content.style.zoom = z.toFixed(3);
+        }
+      });
+    } catch (e) { console.warn('marksheet fit', e); }
   },
 
   /* ---------- যেকোনো শ্রেণীর শিক্ষার্থী নাম/আইডি/রোল দিয়ে খুঁজে নম্বর এডিট ---------- */
@@ -4230,6 +4258,13 @@ Object.assign(App, {
     );
     const fontsReady = (document.fonts && document.fonts.ready) ? document.fonts.ready.catch(() => {}) : Promise.resolve();
     Promise.all([imgsReady, fontsReady]).then(() => {
+      // ৯ম–১০ম মার্কশিট: প্রিন্ট-স্টেজ সাধারণত লুকানো থাকে, তাই মাপার জন্য কিছুক্ষণ স্ক্রিনের বাইরে দেখিয়ে ফিট করা হয়
+      if (stage.querySelector('[data-ms-fit]')) {
+        const prevStyle = stage.getAttribute('style');
+        stage.style.cssText = 'display:block !important;position:absolute;left:-10000px;top:0;visibility:hidden;width:210mm';
+        this.fitMarksheetPages(stage);
+        if (prevStyle === null) stage.removeAttribute('style'); else stage.setAttribute('style', prevStyle);
+      }
       setTimeout(() => {
         window.print();
       }, 200);

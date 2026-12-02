@@ -14,6 +14,12 @@
  *  4. Google-এর পপআপ আর নিজে থেকে "জোর করে" খোলে না: ব্যাকগ্রাউন্ডে শুধু নীরব (prompt:none)
  *     নবায়নের চেষ্টা হয়; না হলে স্ট্যাটাস বোতামে "পুনরায় সংযোগ" দেখায়, ক্লিক করলে তবেই পপআপ আসে।
  *  5. কোড কপি/ইনস্পেক্ট প্রতিরোধ (ডোমেইন লক, রাইট-ক্লিক/কপি/ডেভটুলস ব্লক, ফ্রেম-ব্লক)।
+ *
+ * নতুন কী আছে (v3.1 — মাল্টি-ইউজার):
+ *  6. একাধিক Gmail: ALLOWED_EMAILS-এ যতগুলো ইমেইল দেবেন শুধু সেগুলোই লগইন করতে পারবে।
+ *  7. সবার জন্য এক ডাটা: ডাটা মালিকের (OWNER_EMAIL) Google Drive-এর একটি শেয়ার্ড ফোল্ডারে থাকে;
+ *     মালিক লগইন করলেই ফোল্ডারটি বাকি অনুমোদিত ইমেইলের সাথে অটো শেয়ার হয় (তালিকা থেকে বাদ দিলে অটো সরে যায়)।
+ *     যে-কেউ তথ্য বদলালে কয়েক সেকেন্ডে বাকি সবার স্ক্রিনে চলে আসে।
  * ============================================================================
  */
 (function () {
@@ -24,8 +30,17 @@
     // Google Cloud Console থেকে পাওয়া OAuth Client ID (Web application)
     CLIENT_ID: '844146152814-eonsr9nage9ajif2dojdviultqmkbafn.apps.googleusercontent.com',
 
-    // শুধু এই ইমেইল(গুলো) দিয়ে লগইন করা যাবে (ছোট হাতের অক্ষরে লিখুন)
+    // শুধু এই ইমেইল(গুলো) দিয়ে লগইন করা যাবে (ছোট হাতের অক্ষরে লিখুন, কমা দিয়ে আলাদা করুন)।
+    // নতুন ইমেইল যোগ করতে নিচের লাইনের শেষে , দিয়ে নতুন ইমেইল বসান। যেমন:
+    // ALLOWED_EMAILS: ['niloyghs2027@gmail.com', 'teacher1@gmail.com', 'teacher2@gmail.com'],
     ALLOWED_EMAILS: ['niloyghs2027@gmail.com'],
+
+    // ডাটার মালিক (এই অ্যাকাউন্টের Google Drive-এ শেয়ার্ড ফোল্ডার থাকবে)। ফাঁকা রাখলে ALLOWED_EMAILS-এর প্রথম ইমেইলই মালিক।
+    // নতুন সেটআপে সবার আগে মালিককে একবার লগইন করতে হবে — তখনই বাকিদের সাথে ফোল্ডার শেয়ার হয়।
+    OWNER_EMAIL: '',
+
+    // মালিকের Drive-এ যে নামে শেয়ার্ড ফোল্ডার তৈরি হবে (বদলাবেন না — বদলালে নতুন ফোল্ডার তৈরি হবে)
+    SHARED_FOLDER_NAME: 'SmartSchoolERP_SharedData',
 
     // কাজ না করলে এত মিনিট পর অটো লক হবে (0 = বন্ধ)। পেজ রিফ্রেশ করলেও এই সময় পর্যন্ত লগইন ধরে রাখা হয়
     IDLE_LOCK_MINUTES: 30,
@@ -40,7 +55,7 @@
     AUTO_BACKUP_DELAY_SEC: 3,
 
     // অন্য ডিভাইসের পরিবর্তন কত সেকেন্ড পর পর খোঁজা হবে (রিয়েল-টাইম ভাব)
-    POLL_SEC: 12,
+    POLL_SEC: 8,
 
     // টোকেনের মেয়াদ ফুরানোর আগে নীরবে (পপআপ ছাড়া/ক্লিক ছাড়া) নবায়নের চেষ্টা
     SILENT_RENEW: true,
@@ -67,17 +82,29 @@
   };
   /* =================================================================================== */
 
-  const SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.appdata';
-  const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+  // 'drive' স্কোপ লাগে কারণ মালিকের শেয়ার করা ফোল্ডার অন্য ইউজার অ্যাক্সেস করবে। 'drive.appdata' শুধু পুরোনো (একক-ইউজার) ডাটা নতুন ফোল্ডারে আনার জন্য।
+  const SCOPES = 'openid email profile https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/drive.appdata';
+  const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive';
+  const FOLDER_MIME = 'application/vnd.google-apps.folder';
   const LEGACY_FILE = 'school_erp_backup.json';           // v1 এর একক ব্যাকআপ ফাইল (পুরোনো ডাটা আনার জন্য)
   const FILE_PREFIX = 'serp_v2_';
   const DATA_STORES = ['students', 'subjects', 'attendance', 'marks', 'qrattendance', 'fees'];
   const ALL_STORES = ['settings'].concat(DATA_STORES);
   const KEYPATH = { settings: 'id', students: 'recordId', subjects: 'id', attendance: 'id', marks: 'id', qrattendance: 'id', fees: 'id' };
   const TOMB_KEEP_MS = 90 * 24 * 3600 * 1000;
-  const LS = { dirty: 'serp_sync_dirty_v2', mtime: 'serp_sync_mtime_v2', last: 'serp_sync_last_time', tomb: 'serp_tomb_v2', theme: 'serp_theme', sess: 'serp_sess_v1', act: 'serp_act_v1', gate: 'serp_gate_lock', credit: 'serp_credit_off' };
+  const LS = { dirty: 'serp_sync_dirty_v2', mtime: 'serp_sync_mtime_v2', last: 'serp_sync_last_time', tomb: 'serp_tomb_v2', theme: 'serp_theme', sess: 'serp_sess_v1', act: 'serp_act_v1', gate: 'serp_gate_lock', credit: 'serp_credit_off', folder: 'serp_folder_v3', migrated: 'serp_migrated_v3' };
 
   const allowed = CONFIG.ALLOWED_EMAILS.map(e => String(e).trim().toLowerCase()).filter(Boolean);
+  const OWNER = String(CONFIG.OWNER_EMAIL || allowed[0] || '').trim().toLowerCase();
+  if (OWNER && !allowed.includes(OWNER)) allowed.unshift(OWNER);
+  // Gmail-এ dot/+tag দিয়ে একই অ্যাকাউন্ট ভিন্নভাবে লেখা যায় — তুলনার জন্য একরূপ করা
+  const normMail = e => {
+    const m = String(e || '').trim().toLowerCase().split('@');
+    if (m.length !== 2) return String(e || '').trim().toLowerCase();
+    let u = m[0], d = m[1];
+    if (d === 'gmail.com' || d === 'googlemail.com') { u = u.split('+')[0].replace(/\./g, ''); d = 'gmail.com'; }
+    return u + '@' + d;
+  };
   const configOK = CONFIG.CLIENT_ID && !/^YOUR_/.test(CONFIG.CLIENT_ID) && allowed.length && !allowed.some(e => /^your\./.test(e));
 
   /* ----------------------------- ছোট ইউটিলিটি ----------------------------- */
@@ -417,7 +444,7 @@
       const cidOK = info.aud === CONFIG.CLIENT_ID || info.azp === CONFIG.CLIENT_ID;
       const verified = info.email_verified === true || info.email_verified === 'true';
 
-      if (!cidOK || !verified || !email || !allowed.includes(email)) {
+      if (!cidOK || !verified || !email || !allowed.map(normMail).includes(normMail(email))) {
         try { google.accounts.oauth2.revoke(resp.access_token, () => {}); } catch (e) { /* ignore */ }
         const err = new Error(email && cidOK
           ? `এই Google অ্যাকাউন্টের (${email}) এই সিস্টেমে প্রবেশের অনুমতি নেই।\nশুধুমাত্র অনুমোদিত অ্যাকাউন্ট দিয়ে লগইন করুন।`
@@ -469,7 +496,7 @@
             <span>Google অ্যাকাউন্ট দিয়ে লগইন</span>
           </button>
           <div class="msg" id="serp-msg"></div>
-          <div class="foot">🔒 লগইনের পর আপনার সব তথ্য আপনার নিজের Google Drive-এ নিরাপদে সিঙ্ক হবে এবং লগইন করা সব ডিভাইসে আপডেট থাকবে।</div>
+          <div class="foot">🔒 লগইনের পর সব তথ্য মালিকের Google Drive-এর শেয়ার্ড ফোল্ডারে নিরাপদে সিঙ্ক হবে এবং অনুমোদিত সব ব্যবহারকারীর সব ডিভাইসে নিজে থেকে আপডেট থাকবে।</div>
           <div class="serp-credit">Developed by ${esc(CONFIG.CREDIT.NAME_EN)} (${esc(CONFIG.CREDIT.NAME_BN)})</div>
         </div>`;
       document.body.appendChild(el);
@@ -500,6 +527,10 @@
 
   /* ============================== GOOGLE DRIVE ============================== */
   const Drive = {
+    folderId: null,
+    shared: false,
+    shareWarn: '',
+
     async req(url, opts) {
       const token = await Auth.validToken();
       const res = await fetch(url, Object.assign({}, opts, {
@@ -508,19 +539,141 @@
       if (res.status === 401) { Auth.expiresAt = 0; const e = new Error('reauth_required'); e.reauth = true; throw e; }
       if (!res.ok) {
         const t = await res.text().catch(() => '');
-        throw new Error('Drive ত্রুটি ' + res.status + (t ? ': ' + t.slice(0, 160) : ''));
+        const e = new Error('Drive ত্রুটি ' + res.status + (t ? ': ' + t.slice(0, 160) : ''));
+        e.status = res.status;
+        throw e;
       }
       return res;
     },
 
-    /** appDataFolder-এর সব ফাইল (নাম → সর্বশেষ ফাইল) — একটিই হালকা রিকোয়েস্ট */
-    async listAll() {
-      const q = encodeURIComponent('trashed=false');
-      const res = await this.req(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&orderBy=modifiedTime%20desc&pageSize=100&fields=files(id,name,modifiedTime,size)`);
+    qs(str) { return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); },
+
+    resetFolder() { this.folderId = null; this.shared = false; lsDel(LS.folder); },
+
+    /** মালিকের তৈরি শেয়ার্ড ফোল্ডার খোঁজা (মালিক যাচাই করা হয় — অন্য কারও একই নামের ফোল্ডার ধরা হবে না) */
+    async findFolder() {
+      const q = `mimeType='${FOLDER_MIME}' and name='${this.qs(CONFIG.SHARED_FOLDER_NAME)}' and trashed=false`;
+      const res = await this.req(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&orderBy=createdTime&pageSize=50&fields=files(id,name,createdTime,owners(emailAddress))`);
+      const j = await res.json();
+      const mine = (j.files || []).filter(f => (f.owners || []).some(o => normMail(o.emailAddress) === normMail(OWNER)));
+      return mine.length ? mine[0] : null;          // একাধিক থাকলে সবচেয়ে পুরোনোটি (সবাই একই ফোল্ডারে যাবে)
+    },
+
+    /** শেয়ার্ড ফোল্ডারের আইডি। মালিক হলে না থাকলে তৈরি করে ও সবার সাথে শেয়ার করে */
+    async ensureFolder() {
+      if (this.folderId) return this.folderId;
+      const c = jget(LS.folder, null);
+      let id = (c && c.email === Auth.email && c.id) ? c.id : null;
+      if (!id) {
+        let f = await this.findFolder();
+        if (!f) {
+          if (normMail(Auth.email) !== normMail(OWNER)) {
+            const e = new Error('শেয়ার্ড ডাটা ফোল্ডার পাওয়া যায়নি।\nমালিক (' + maskEmail(OWNER) + ') কে একবার এই সফটওয়্যারে লগইন করতে বলুন — তখন ফোল্ডারটি আপনার সাথে শেয়ার হবে। এরপর এখানে আবার চেষ্টা করুন।');
+            e.noFolder = true;
+            throw e;
+          }
+          const res = await this.req('https://www.googleapis.com/drive/v3/files?fields=id,name', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: CONFIG.SHARED_FOLDER_NAME, mimeType: FOLDER_MIME })
+          });
+          f = await res.json();
+        }
+        id = f.id;
+        lsSet(LS.folder, JSON.stringify({ email: Auth.email, id }));
+      }
+      this.folderId = id;
+      if (normMail(Auth.email) === normMail(OWNER) && !this.shared) {
+        this.shared = true;
+        await this.shareAll(id);                   // ব্যর্থ হলেও লগইন আটকাবে না (ভেতরে ধরা হয়)
+        await this.migrateLegacy(id);
+      }
+      return id;
+    },
+
+    /** শুধুমাত্র মালিক: ALLOWED_EMAILS-এর সবাইকে ফোল্ডারে এডিটর বানানো, তালিকার বাইরের কাউকে সরানো */
+    async shareAll(id) {
+      this.shareWarn = '';
+      try {
+        const res = await this.req(`https://www.googleapis.com/drive/v3/files/${id}/permissions?fields=permissions(id,type,role,emailAddress)&pageSize=100`);
+        const perms = (await res.json()).permissions || [];
+        const have = new Map();
+        perms.forEach(p => { if (p.type === 'user' && p.emailAddress) have.set(normMail(p.emailAddress), p); });
+        const allowedN = allowed.map(normMail);
+        const failed = [];
+        for (const em of allowed) {
+          const n = normMail(em);
+          if (n === normMail(OWNER)) continue;
+          const p = have.get(n);
+          if (p && (p.role === 'writer' || p.role === 'owner')) continue;
+          try {
+            if (p) {
+              await this.req(`https://www.googleapis.com/drive/v3/files/${id}/permissions/${p.id}`, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'writer' })
+              });
+            } else {
+              await this.req(`https://www.googleapis.com/drive/v3/files/${id}/permissions?sendNotificationEmail=false&fields=id`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: 'user', role: 'writer', emailAddress: em })
+              });
+            }
+          } catch (e) { if (e && e.reauth) throw e; failed.push(em); }
+        }
+        for (const [n, p] of have) {
+          if (n === normMail(OWNER) || allowedN.includes(n) || p.role === 'owner') continue;
+          try { await this.req(`https://www.googleapis.com/drive/v3/files/${id}/permissions/${p.id}`, { method: 'DELETE' }); }
+          catch (e) { if (e && e.reauth) throw e; }
+        }
+        if (failed.length) this.shareWarn = 'এই ইমেইলে ফোল্ডার শেয়ার করা যায়নি (ইমেইল ঠিক আছে কিনা দেখুন): ' + failed.join(', ');
+      } catch (e) {
+        if (e && e.reauth) throw e;
+        this.shareWarn = 'শেয়ার সেটআপ সম্পূর্ণ হয়নি: ' + ((e && e.message) || e);
+      }
+    },
+
+    /** শুধুমাত্র মালিক, একবার: আগের (একক-ইউজার) appDataFolder-এর ডাটা নতুন শেয়ার্ড ফোল্ডারে কপি */
+    async migrateLegacy(id) {
+      if (lsGet(LS.migrated) === 'true') return;
+      try {
+        const cur = await this.listIn(id);
+        if (Object.keys(cur).some(n => n.indexOf(FILE_PREFIX) === 0 || n === LEGACY_FILE)) { lsSet(LS.migrated, 'true'); return; }
+        const q = encodeURIComponent('trashed=false');
+        const res = await this.req(`https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=${q}&orderBy=modifiedTime%20desc&pageSize=100&fields=files(id,name,modifiedTime)`);
+        const old = {};
+        ((await res.json()).files || []).forEach(f => { if (!old[f.name]) old[f.name] = f; });
+        for (const n of Object.keys(old)) {
+          if (n.indexOf(FILE_PREFIX) !== 0 && n !== LEGACY_FILE) continue;
+          await this.upload(null, n, await this.download(old[n].id));
+        }
+        lsSet(LS.migrated, 'true');
+      } catch (e) { if (e && e.reauth) throw e; /* appdata অনুমতি নেই বা ফাঁকা — গুরুতর নয়, পরের বার আবার চেষ্টা হবে */ }
+    },
+
+    async listIn(id) {
+      const q = encodeURIComponent(`'${id}' in parents and trashed=false`);
+      const res = await this.req(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=createdTime&pageSize=100&fields=files(id,name,modifiedTime,createdTime,size)`);
       const j = await res.json();
       const map = {};
+      // একই নামে একাধিক ফাইল (দুজন একসাথে প্রথমবার বানালে) হলে সবাই সবচেয়ে পুরোনোটি ধরবে — তাই সবার ডাটা একই ফাইলে মেলে
       (j.files || []).forEach(f => { if (!map[f.name]) map[f.name] = f; });
       return map;
+    },
+
+    /** শেয়ার্ড ফোল্ডারের সব ফাইল (নাম → ফাইল) — একটিই হালকা রিকোয়েস্ট */
+    async listAll() {
+      try {
+        return await this.listIn(await this.ensureFolder());
+      } catch (e) {
+        if (e && (e.status === 404 || e.status === 403) && !e.reauth && !e.noFolder) {      // ফোল্ডার মুছে/সরে গেছে বা অ্যাক্সেস গেছে — আবার খুঁজে দেখা
+          this.resetFolder();
+          return await this.listIn(await this.ensureFolder());
+        }
+        throw e;
+      }
+    },
+
+    async modTime(id) {
+      const res = await this.req(`https://www.googleapis.com/drive/v3/files/${id}?fields=modifiedTime`);
+      return (await res.json()).modifiedTime;
     },
 
     async download(id) {
@@ -529,7 +682,8 @@
     },
 
     async upload(existingId, name, jsonText) {
-      const meta = existingId ? { name } : { name, parents: ['appDataFolder'] };
+      const parent = existingId ? null : await this.ensureFolder();
+      const meta = existingId ? { name } : { name, parents: [parent] };
       const fields = 'id,modifiedTime';
       const method = existingId ? 'PATCH' : 'POST';
       const base = 'https://www.googleapis.com/upload/drive/v3/files' + (existingId ? '/' + existingId : '');
@@ -686,42 +840,53 @@
 
         for (const store of ALL_STORES) {
           const name = FILE_PREFIX + store + '.json';
-          const rf = files[name];
-          const needPull = !!rf && rf.modifiedTime !== mt[store];
-          let needPush = dirty.has(store) || !!opts.force;
-          const seqDirty = dirty.has(store);
+          let rf = files[name];
+          let forcePull = false;
 
-          let remoteRecs = null, remoteTomb = {};
-          if (needPull) {
-            const j = JSON.parse(await Drive.download(rf.id));
-            if (!j || !Array.isArray(j.records)) throw new Error('Drive-এর ' + store + ' ফাইলের ফরম্যাট সঠিক নয়');
-            remoteRecs = j.records; remoteTomb = j.tombstones || {};
-          } else if (!rf && legacyData) {
-            remoteRecs = store === 'settings' ? (legacyData.settings ? [legacyData.settings] : []) : (Array.isArray(legacyData[store]) ? legacyData[store] : []);
-            needPush = true;                                       // নতুন ফরম্যাটে ফাইল তৈরি করতে হবে
+          // দুজন একই সময়ে লিখলে: আপলোডের ঠিক আগে ফাইল আবার যাচাই — বদলে গেলে নতুন ডাটা টেনে মার্জ করে তবেই আপলোড (সর্বোচ্চ ৩ বার)
+          for (let attempt = 0; attempt < 3; attempt++) {
+            const needPull = !!rf && (forcePull || rf.modifiedTime !== mt[store]);
+            let needPush = dirty.has(store) || !!opts.force || attempt > 0;
+            const seqDirty = dirty.has(store);
+
+            let remoteRecs = null, remoteTomb = {};
+            if (needPull) {
+              const j = JSON.parse(await Drive.download(rf.id));
+              if (!j || !Array.isArray(j.records)) throw new Error('Drive-এর ' + store + ' ফাইলের ফরম্যাট সঠিক নয়');
+              remoteRecs = j.records; remoteTomb = j.tombstones || {};
+            } else if (!rf && legacyData) {
+              remoteRecs = store === 'settings' ? (legacyData.settings ? [legacyData.settings] : []) : (Array.isArray(legacyData[store]) ? legacyData[store] : []);
+              needPush = true;                                       // নতুন ফরম্যাটে ফাইল তৈরি করতে হবে
+            }
+
+            const localRecs = await readStore(store);
+            if (!rf && !legacyData && localRecs.length) needPush = true;   // Drive-এ নেই, লোকালে আছে
+
+            if (!remoteRecs && !needPush) break;                      // কিছুই করার নেই
+
+            let outRecs = localRecs, outTomb = Track.tomb[store] || {}, remoteChanged = true;
+            if (remoteRecs) {
+              const m = Merge.store(store, localRecs, Track.tomb[store] || {}, remoteRecs, remoteTomb, Date.now());
+              if (m.localChanged) { await writeLocal(store, m.toPut, m.toDel); localChanged = true; }
+              outRecs = m.records; outTomb = m.tomb; remoteChanged = m.remoteChanged || needPush || !rf;
+              Track.tomb[store] = m.tomb; Track.saveTomb();
+            }
+
+            if (remoteChanged || opts.force) {
+              if (rf && attempt < 2) {
+                let cur = null;
+                try { cur = await Drive.modTime(rf.id); } catch (e) { if (e && e.reauth) throw e; }
+                if (cur && cur !== rf.modifiedTime) { rf = Object.assign({}, rf, { modifiedTime: cur }); forcePull = true; continue; }
+              }
+              const payload = { schema: 2, store, savedAt: new Date().toISOString(), records: outRecs, tombstones: outTomb };
+              const up = await Drive.upload(rf ? rf.id : null, name, JSON.stringify(payload));
+              this.setMtime(store, up.modifiedTime);
+            } else if (rf) {
+              this.setMtime(store, rf.modifiedTime);
+            }
+            if (seqDirty) { const d = Track.dirtySet(); d.delete(store); lsSet(LS.dirty, JSON.stringify([...d])); }
+            break;
           }
-
-          const localRecs = await readStore(store);
-          if (!rf && !legacyData && localRecs.length) needPush = true;   // Drive-এ নেই, লোকালে আছে
-
-          if (!remoteRecs && !needPush) continue;                   // কিছুই করার নেই
-
-          let outRecs = localRecs, outTomb = Track.tomb[store] || {}, remoteChanged = true;
-          if (remoteRecs) {
-            const m = Merge.store(store, localRecs, Track.tomb[store] || {}, remoteRecs, remoteTomb, Date.now());
-            if (m.localChanged) { await writeLocal(store, m.toPut, m.toDel); localChanged = true; }
-            outRecs = m.records; outTomb = m.tomb; remoteChanged = m.remoteChanged || needPush || !rf;
-            Track.tomb[store] = m.tomb; Track.saveTomb();
-          }
-
-          if (remoteChanged || opts.force) {
-            const payload = { schema: 2, store, savedAt: new Date().toISOString(), records: outRecs, tombstones: outTomb };
-            const up = await Drive.upload(rf ? rf.id : null, name, JSON.stringify(payload));
-            this.setMtime(store, up.modifiedTime);
-          } else if (rf) {
-            this.setMtime(store, rf.modifiedTime);
-          }
-          if (seqDirty) { const d = Track.dirtySet(); d.delete(store); lsSet(LS.dirty, JSON.stringify([...d])); }
         }
 
         if (legacyData) lsSet('serp_legacy_done', 'true');
@@ -851,7 +1016,7 @@
         <div id="serp-panel">
           <div class="row">👤 <b id="serp-p-mail"></b></div>
           <div class="row">☁ শেষ সিঙ্ক: <b id="serp-p-last">—</b></div>
-          <div class="row" style="color:#475569">🔄 অন্য ডিভাইসের পরিবর্তন প্রতি ${Math.max(5, CONFIG.POLL_SEC)} সেকেন্ডে আসে</div>
+          <div class="row" style="color:#475569">🔄 অন্য ব্যবহারকারী/ডিভাইসের পরিবর্তন প্রতি ${Math.max(5, CONFIG.POLL_SEC)} সেকেন্ডে আসে</div>
           <div class="row" id="serp-p-err" style="color:#be123c;display:none"></div>
           <button class="b1" id="serp-b-sync" type="button">⟳ এখনই সিঙ্ক করুন</button>
           <button class="b2" id="serp-b-restore" type="button">⬇ Drive থেকে সম্পূর্ণ রিস্টোর</button>
@@ -911,8 +1076,9 @@
       const last = lsGet(LS.last);
       $('#serp-p-last', this.el).textContent = last ? fmtTime(last) : '—';
       const er = $('#serp-p-err', this.el);
-      er.style.display = Sync.lastError ? 'block' : 'none';
-      er.textContent = Sync.lastError;
+      const warn = Sync.lastError || Drive.shareWarn;
+      er.style.display = warn ? 'block' : 'none';
+      er.textContent = warn;
     }
   };
 
@@ -933,7 +1099,7 @@
       const s = jget(LS.sess, null);
       this.hadSession = !!s;
       if (!configOK || !s || !s.email || s.locked) return null;
-      if (!allowed.includes(String(s.email).toLowerCase())) return null;
+      if (!allowed.map(normMail).includes(normMail(s.email))) return null;
       if (!(CONFIG.REMEMBER_LOGIN_DAYS > 0) || Date.now() > Number(s.exp || 0)) return null;
       if (CONFIG.IDLE_LOCK_MINUTES && Date.now() - Number(s.last || 0) > CONFIG.IDLE_LOCK_MINUTES * 60000) return null;
       Auth.email = String(s.email).toLowerCase();
@@ -999,7 +1165,7 @@
       if (wipe) {
         try { App.db.db && App.db.db.close(); } catch (e) { /* ignore */ }
         await new Promise(res => { const r = indexedDB.deleteDatabase(DB_NAME); r.onsuccess = r.onerror = r.onblocked = () => res(); setTimeout(res, 1500); });
-        [LS.dirty, LS.mtime, LS.last, LS.tomb, LS.theme, LS.act, 'serp_legacy_done'].forEach(lsDel);
+        [LS.dirty, LS.mtime, LS.last, LS.tomb, LS.theme, LS.act, LS.folder, 'serp_legacy_done'].forEach(lsDel);
       }
       try { if (Auth.token) google.accounts.oauth2.revoke(Auth.token, () => {}); } catch (e) { /* ignore */ }
       Auth.clear();
