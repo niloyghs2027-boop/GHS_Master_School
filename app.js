@@ -1,4 +1,4 @@
- /**
+/**
  * ============================================================================
  * SMART SCHOOL ERP & RESULT PROCESSING SYSTEM v5.0 PRO (FIXED EDITION)
  * FILE: app.js (PART 1 OF 3) — v5.1 SECURE/REALTIME EDITION
