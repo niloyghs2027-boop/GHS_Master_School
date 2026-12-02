@@ -1,4 +1,4 @@
-/**
+ /**
  * ============================================================================
  * SMART SCHOOL ERP & RESULT PROCESSING SYSTEM v5.0 PRO (FIXED EDITION)
  * FILE: app.js (PART 1 OF 3) — v5.1 SECURE/REALTIME EDITION
@@ -149,6 +149,35 @@ const DEFAULT_NCTB_SUBJECTS = [
   { id: '910_141_B', code: '141', name: 'অর্থনীতি (৪র্থ বিষয়)', classes: ['9','10'], group: 'Business Studies', cq: 70, mcq: 30, prac: 0, isOptionalAllowed: true, onlyOptionalInGroup: true }
 ];
 
+/**
+ * ডিফল্ট বিষয়ে কনফিগ-ভার্সন চিহ্ন (cfgV) + বাংলা/ইংরেজি ব্লকের ডিফল্ট নাম ও পাস-নিয়ম।
+ *  • বাংলা ১ম+২য় = "অংশভিত্তিক সমন্বিত" (লিখিত/MCQ যোগফল আলাদা ৩৩%)  • ইংরেজি ১ম+২য় = "সমন্বিত মোট" (মোট ৩৩%)
+ *  • cfgV থাকলে ব্যবহারকারীর কাস্টম বিষয়-কনফিগ কখনো স্বয়ংক্রিয়ভাবে মুছে ডিফল্টে ফেরানো হয় না (loadAllFromDB দেখুন)।
+ */
+DEFAULT_NCTB_SUBJECTS.forEach(s => {
+  s.cfgV = 2;
+  if (s.pairGroup === 'BANGLA') { s.blockName = 'বাংলা'; s.passRule = 'partwise'; }
+  if (s.pairGroup === 'ENGLISH') { s.blockName = 'ইংরেজি'; s.passRule = 'total'; }
+});
+// ডিফল্ট তালিকার কপি — মূল ধ্রুবক যেন কখনো বদলে না যায় (এডিট/রিসেটের সময়)
+const cloneDefaultSubjects = () => DEFAULT_NCTB_SUBJECTS.map(s => ({ ...s, classes: [...s.classes] }));
+
+/** পাস-রুল ব্লকের তিন ধরনের নিয়ম */
+const BLOCK_RULES = {
+  partwise: {
+    label: 'অংশভিত্তিক সমন্বিত',
+    hint: 'লিখিত / MCQ / ব্যবহারিক — প্রতিটি অংশের যোগফল আলাদাভাবে ৩৩% হলে পাস। এক বিষয়ে কম হলেও অন্যটি দিয়ে পূরণ হয়।'
+  },
+  total: {
+    label: 'সমন্বিত মোট',
+    hint: 'ব্লকের সব বিষয়ের মোট নম্বর ৩৩% হলে পাস। এক বিষয়ে কম হলেও অন্যটি দিয়ে পূরণ হয়।'
+  },
+  each: {
+    label: 'প্রতিটিতে আলাদা পাস',
+    hint: 'ব্লকের প্রতিটি বিষয়ে (প্রতিটি অংশে) আলাদাভাবে ৩৩% লাগবে। কোনো একটিতে ফেল করলে পুরো ব্লক ফেল।'
+  }
+};
+
 const CLASS_LABELS_BN = { '6': '৬ষ্ঠ শ্রেণী', '7': '৭ম শ্রেণী', '8': '৮ম শ্রেণী', '9': '৯ম শ্রেণী', '10': '১০ম শ্রেণী' };
 const GROUP_LABELS_BN = { 'General': 'সাধারণ', 'Science': 'বিজ্ঞান', 'Humanities': 'মানবিক', 'Business Studies': 'ব্যবসায় শিক্ষা', 'ALL': 'সকল বিভাগ' };
 const EXAM_LABELS_BN = {
@@ -237,10 +266,16 @@ const App = {
     }
 
     this.subjects = await this.db.getAll('subjects');
+    // পুরোনো (আলাদা পত্র ছাড়া) ডাটা শনাক্ত করে ডিফল্টে আনার নিয়ম এখনও আছে — কিন্তু কনফিগ-চিহ্ন (cfgV ≥ 2) থাকলে
+    // ব্যবহারিকারীর কাস্টম বিষয়-কনফিগ (যেমন ১০২/১০৮ মুছে দেওয়া) কখনো স্বয়ংক্রিয়ভাবে মুছে রিসেট হবে না।
+    const stamped = this.subjects.some(s => Number(s.cfgV) >= 2);
     const hasSeparatePapers = this.subjects.some(s => s.code === '102') && this.subjects.some(s => s.code === '108');
-    if (!this.subjects.length || !hasSeparatePapers) {
+    if (!this.subjects.length || (!stamped && !hasSeparatePapers)) {
       await this.db.clear('subjects');
-      this.subjects = [...DEFAULT_NCTB_SUBJECTS];
+      this.subjects = cloneDefaultSubjects();
+      await this.db.bulkPut('subjects', this.subjects);
+    } else if (!stamped) {
+      this.subjects = this.subjects.map(s => ({ ...s, cfgV: 2 }));     // বৈধ পুরোনো ডাটায় একবার চিহ্ন বসানো
       await this.db.bulkPut('subjects', this.subjects);
     }
 
@@ -284,10 +319,11 @@ const App = {
    */
   isUserEditing() {
     if (this._attDirty || this._markDirty || this._promoEdited) return true;
+    if (this._cfgEditing && this.activeTab === 'subjects') return true;
     const m = document.getElementById('quick-mark-modal');
     if (m && !m.classList.contains('hidden')) return true;
     const ae = document.activeElement;
-    if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.closest('#bulk-mark-table, #att-table, #promo-table, #quick-modal-table, #student-form')) return true;
+    if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.closest('#bulk-mark-table, #att-table, #promo-table, #quick-modal-table, #student-form, #block-builder, #subject-config-table')) return true;
     return false;
   },
   /** লেখার আগে Drive থেকে সর্বশেষ ডাটা টেনে আনার হুক (secure-login.js এটি বসায়) */
@@ -1810,6 +1846,7 @@ Object.assign(App, {
   /* (এই ফাংশনটি প্রোডাক্ট কি দিয়ে এনক্রিপ্টেড — secure-login.js চালুর সময় বসে) */
 
   switchMarkSubTab(sub) {
+    if (['blank-sheet', 'bulk-entry', 'single-entry'].includes(sub) && this._cfgEditing) { this._cfgEditing = false; this._cfgEditId = null; this.renderSubjectConfigTable(true); }
     ['blank','bulk','single','config'].forEach(k => {
       document.getElementById(`mark-view-${k}`)?.classList.add('hidden');
       const btn = document.getElementById(`subtab-btn-${k}`);
@@ -2335,17 +2372,139 @@ Object.assign(App, {
     this.toast('শিক্ষার্থীর সকল বিষয়ের নম্বর সফলভাবে সংরক্ষিত ও সিঙ্ক হয়েছে!');
   },
 
-  renderSubjectConfigTable() {
+  /* ==================== ধাপ ৪: বিষয় এডিট + পাস-রুল ব্লক (বিষয় মেলানো) ==================== */
+  _cfgEditing: false,      // কোনো বিষয়ের সারি এডিট মোডে আছে কি
+  _cfgEditId: null,
+  _blkForm: { range: '6-7-8', name: '', rule: 'total', sel: new Set() },   // "নতুন ব্লক" ফর্মের অবস্থা (রি-রেন্ডারেও থাকে)
+
+  /* ---------- ব্লক সংক্রান্ত হেল্পার ---------- */
+  /** ব্লকের পাস-নিয়ম। পুরোনো ডাটায় passRule না থাকলে: বাংলা = অংশভিত্তিক, বাকি সব = সমন্বিত মোট */
+  getBlockRule(sub) {
+    if (sub && BLOCK_RULES[sub.passRule]) return sub.passRule;
+    return sub && sub.pairGroup === 'BANGLA' ? 'partwise' : 'total';
+  },
+  getBlockName(sub) {
+    if (sub && sub.blockName) return sub.blockName;
+    if (!sub || !sub.pairGroup) return '';
+    return sub.pairGroup === 'BANGLA' ? 'বাংলা' : sub.pairGroup === 'ENGLISH' ? 'ইংরেজি' : sub.pairGroup;
+  },
+  _clsKey(sub) { return (sub && sub.classes ? sub.classes : []).join('-'); },
+  _blockKey(sub) { return `${sub.pairGroup}@${this._clsKey(sub)}`; },
+  _codeCmp(a, b) {
+    const x = Number(a.code), y = Number(b.code);
+    if (Number.isFinite(x) && Number.isFinite(y) && x !== y) return x - y;
+    return String(a.code).localeCompare(String(b.code));
+  },
+
+  /** সব ব্লক: একই pairGroup + একই শ্রেণী-পরিসরের বিষয়গুলো একটি ব্লক */
+  getBlocks() {
+    const map = new Map();
+    this.subjects.forEach(s => {
+      if (!s.pairGroup) return;
+      const k = this._blockKey(s);
+      if (!map.has(k)) map.set(k, { key: k, pairGroup: s.pairGroup, classes: s.classes || [], members: [] });
+      map.get(k).members.push(s);
+    });
+    const arr = [...map.values()];
+    arr.forEach(b => {
+      b.members.sort((a, c) => this._codeCmp(a, c));
+      b.name = this.getBlockName(b.members[0]);     // নিয়ম/নাম সবসময় সবচেয়ে ছোট কোডের সদস্য থেকে (নির্ণায়ক)
+      b.rule = this.getBlockRule(b.members[0]);
+    });
+    return arr.sort((a, b) => (a.classes[0] - b.classes[0]) || this._codeCmp(a.members[0], b.members[0]));
+  },
+  getBlockOf(sub) {
+    if (!sub || !sub.pairGroup) return null;
+    const k = this._blockKey(sub);
+    return this.getBlocks().find(b => b.key === k) || null;
+  },
+  getBlockByKey(key) { return this.getBlocks().find(b => b.key === key) || null; },
+
+  /** ব্লকের নিয়মের বর্ণনা (এন্ট্রি স্ক্রিনের ব্যানার ও ব্লক-কার্ডে ব্যবহৃত) */
+  blockRuleTextBn(members, rule, name) {
+    const sum = k => members.reduce((a, x) => a + this._n(x[k]), 0);
+    const mCq = sum('cq'), mMcq = sum('mcq'), mPrac = sum('prac');
+    const full = mCq + mMcq + mPrac;
+    const lim = v => this.getPassMarkLimit(v);
+    const names = members.map(x => x.name).join(' + ');
+    if (rule === 'each') {
+      return `${name} (${names}) একটি ব্লক — সমন্বিত একটি GP/গ্রেড। তবে প্রতিটি বিষয়ে আলাদাভাবে পাস করতে হবে; কোনো একটিতে ফেল করলে পুরো ${name} ফেল।`;
+    }
+    if (rule === 'partwise' && (mMcq > 0 || mPrac > 0)) {
+      return `${name} (${names}) একটি সমন্বিত বিষয়: লিখিত যোগফল ${mCq}-এ কমপক্ষে ${lim(mCq)}` +
+        (mMcq > 0 ? `, MCQ যোগফল ${mMcq}-এ কমপক্ষে ${lim(mMcq)}` : '') +
+        (mPrac > 0 ? `, ব্যবহারিক যোগফল ${mPrac}-এ কমপক্ষে ${lim(mPrac)}` : '') +
+        ' পেলে পাস। এক বিষয়ে আলাদা পাস বাধ্যতামূলক নয়।';
+    }
+    return `${name} (${names}) একটি সমন্বিত বিষয়: মোট ${full}-এ কমপক্ষে ${lim(full)} (৩৩%) পেলে পাস। এক বিষয়ে কম হলেও অন্যটি দিয়ে পূরণ হলে চলবে।`;
+  },
+
+  /** ব্লকের কোনো বিষয় কোনো একটি শিক্ষার্থী-প্রসঙ্গে (শ্রেণী-পরিসর + বিভাগ) প্রযোজ্য কি */
+  _blockContexts(members) {
+    const classes = members[0].classes || [];
+    const ctxGroups = classes.some(c => ['6', '7', '8'].includes(String(c))) ? ['General'] : ['Science', 'Humanities', 'Business Studies'];
+    return ctxGroups.map(g => ({ group: g, count: members.filter(m => m.group === 'ALL' || m.group === g).length }));
+  },
+
+  /* ---------- সারণি রেন্ডার (এডিটযোগ্য) ---------- */
+  renderSubjectConfigTable(force) {
     const box = document.getElementById('subject-config-table');
     if (!box) return;
+    if (this._cfgEditing) {
+      if (this.activeTab !== 'subjects') { this._cfgEditing = false; this._cfgEditId = null; }
+      else if (!force) return;                       // এডিট চলাকালীন অন্য আপডেটে অসম্পূর্ণ এডিট মুছে যাবে না
+    }
+    const esc = v => this.esc(v);
+    const editId = this._cfgEditing ? this._cfgEditId : null;
+
+    const rows = this.subjects.map(s => {
+      const blk = s.pairGroup
+        ? `<span class="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-[10px] font-bold ml-1">🧩 ${esc(this.getBlockName(s))} • ${BLOCK_RULES[this.getBlockRule(s)].label}</span>`
+        : '';
+      const grp = `${GROUP_LABELS_BN[s.group] || esc(s.group)} ${blk}`;
+      if (s.id === editId) {
+        const inp = (id, v) => `<input type="number" id="${id}" min="0" max="100" value="${v}" oninput="App.onCfgEditInput()" onkeydown="if(event.key==='Enter'){event.preventDefault();App.saveEditSubject();}" class="modern-input text-center w-16 px-1 font-extrabold" />`;
+        return `
+          <tr class="bg-amber-50 dark:bg-slate-800/70">
+            <td class="font-mono font-bold text-center">${esc(s.code)}</td>
+            <td><input type="text" id="cfg-e-name" value="${esc(s.name)}" maxlength="80" onkeydown="if(event.key==='Enter'){event.preventDefault();App.saveEditSubject();}" class="modern-input w-full font-semibold" /></td>
+            <td class="text-center">${esc(s.classes.join(', '))}</td>
+            <td>${grp}</td>
+            <td class="text-center">${inp('cfg-e-cq', s.cq)}<div id="cfg-e-cqp" class="text-[10px] text-slate-500"></div></td>
+            <td class="text-center">${inp('cfg-e-mcq', s.mcq)}<div id="cfg-e-mcqp" class="text-[10px] text-slate-500"></div></td>
+            <td class="text-center">${inp('cfg-e-prac', s.prac)}<div id="cfg-e-pracp" class="text-[10px] text-slate-500"></div></td>
+            <td id="cfg-e-total" class="text-center font-extrabold text-blue-700">${s.cq + s.mcq + s.prac}</td>
+            <td class="text-center whitespace-nowrap">
+              <button onclick="App.saveEditSubject()" class="bg-emerald-600 text-white font-bold px-2.5 py-1 rounded-lg">✔ সেভ</button>
+              <button onclick="App.cancelEditSubject()" class="bg-slate-300 text-slate-800 font-bold px-2.5 py-1 rounded-lg ml-1">✕ বাতিল</button>
+            </td>
+          </tr>`;
+      }
+      return `
+        <tr>
+          <td class="font-mono font-bold text-center">${esc(s.code)}</td>
+          <td class="font-semibold">${esc(s.name)}</td>
+          <td class="text-center">${esc(s.classes.join(', '))}</td>
+          <td>${grp}</td>
+          <td class="text-center">${s.cq} (পাস: ${this.getPassMarkLimit(s.cq)})</td>
+          <td class="text-center">${s.mcq} (পাস: ${this.getPassMarkLimit(s.mcq)})</td>
+          <td class="text-center">${s.prac} (পাস: ${this.getPassMarkLimit(s.prac)})</td>
+          <td class="text-center font-extrabold text-blue-700">${s.cq + s.mcq + s.prac}</td>
+          <td class="text-center whitespace-nowrap">
+            <button data-sid="${esc(s.id)}" onclick="App.startEditSubject(this.dataset.sid)" class="text-blue-600 font-bold hover:underline">✏️ এডিট</button>
+            <button data-sid="${esc(s.id)}" onclick="App.deleteSubject(this.dataset.sid)" class="text-rose-500 font-bold hover:underline ml-2">মুছুন</button>
+          </td>
+        </tr>`;
+    }).join('');
+
     box.innerHTML = `
       <table class="w-full text-xs border-collapse formal-table">
         <thead>
           <tr>
             <th>কোড</th>
-            <th>বিষয়ের নাম</th>
+            <th>বিষয়ের নাম</th>
             <th>শ্রেণীসমূহ</th>
-            <th>বিভাগ / পেয়ার</th>
+            <th>বিভাগ / ব্লক</th>
             <th>লিখিত (পাস)</th>
             <th>MCQ (পাস)</th>
             <th>ব্যবহারিক (পাস)</th>
@@ -2353,27 +2512,304 @@ Object.assign(App, {
             <th>অ্যাকশন</th>
           </tr>
         </thead>
-        <tbody>
-          ${this.subjects.map(s => `
-            <tr>
-              <td class="font-mono font-bold text-center">${s.code}</td>
-              <td class="font-semibold">${s.name}</td>
-              <td class="text-center">${s.classes.join(', ')}</td>
-              <td>${GROUP_LABELS_BN[s.group] || s.group} ${s.pairGroup ? `<span class="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-[10px] font-bold ml-1">${s.pairGroup}</span>` : ''}</td>
-              <td class="text-center">${s.cq} (পাস: ${this.getPassMarkLimit(s.cq)})</td>
-              <td class="text-center">${s.mcq} (পাস: ${this.getPassMarkLimit(s.mcq)})</td>
-              <td class="text-center">${s.prac} (পাস: ${this.getPassMarkLimit(s.prac)})</td>
-              <td class="text-center font-extrabold text-blue-700">${s.cq + s.mcq + s.prac}</td>
-              <td class="text-center">
-                <button onclick="App.deleteSubject('${s.id}')" class="text-rose-500 font-bold hover:underline">মুছুন</button>
-              </td>
-            </tr>
-          `).join('')}
-        </tbody>
+        <tbody>${rows}</tbody>
       </table>
+    `;
+    if (editId) this.onCfgEditInput();
+    this.renderBlockBuilder();
+  },
+
+  startEditSubject(id) {
+    if (!this.subjects.some(s => s.id === id)) return;
+    this._cfgEditing = true;
+    this._cfgEditId = id;
+    this.renderSubjectConfigTable(true);
+    const el = document.getElementById('cfg-e-name');
+    if (el) { el.focus(); el.select(); }
+  },
+
+  cancelEditSubject() {
+    this._cfgEditing = false;
+    this._cfgEditId = null;
+    this.renderSubjectConfigTable(true);
+  },
+
+  /** এডিট-সারিতে টাইপ করার সময় মোট ও পাস-মার্ক লাইভ দেখানো */
+  onCfgEditInput() {
+    const v = id => { const x = Number(document.getElementById(id)?.value); return Number.isFinite(x) && x > 0 ? x : 0; };
+    const cq = v('cfg-e-cq'), mcq = v('cfg-e-mcq'), prac = v('cfg-e-prac');
+    const t = document.getElementById('cfg-e-total'); if (t) t.textContent = cq + mcq + prac;
+    [['cfg-e-cqp', cq], ['cfg-e-mcqp', mcq], ['cfg-e-pracp', prac]].forEach(([id, val]) => {
+      const el = document.getElementById(id); if (el) el.textContent = val > 0 ? `পাস: ${this.getPassMarkLimit(val)}` : '';
+    });
+  },
+
+  /** কোনো বিষয়ের (শ্রেণী ও বিভাগ অনুযায়ী) সংরক্ষিত নম্বর এন্ট্রিগুলো */
+  _marksAffectedBy(sub) {
+    const classes = (sub.classes || []).map(String);
+    return this.marks.filter(m => {
+      if (String(m.subCode) !== String(sub.code)) return false;
+      const stu = this.students.find(s => s.session === m.session && s.uid === m.uid);
+      if (!stu || !classes.includes(String(stu.cls))) return false;
+      return sub.group === 'ALL' || sub.group === stu.group;
+    });
+  },
+
+  async saveEditSubject() {
+    const sub = this.subjects.find(s => s.id === this._cfgEditId);
+    if (!sub) { this.cancelEditSubject(); return; }
+    const name = (document.getElementById('cfg-e-name')?.value || '').trim();
+    const read = id => { const raw = String(document.getElementById(id)?.value ?? '').trim(); return raw === '' ? 0 : Number(raw); };
+    const cq = read('cfg-e-cq'), mcq = read('cfg-e-mcq'), prac = read('cfg-e-prac');
+
+    if (!name) return this.toast('বিষয়ের নাম ফাঁকা রাখা যাবে না।', 'error');
+    for (const [label, val] of [['লিখিত/CQ', cq], ['MCQ', mcq], ['ব্যবহারিক', prac]]) {
+      if (!Number.isInteger(val) || val < 0 || val > 100) return this.toast(`${label}-এর পূর্ণমান ০ থেকে ১০০-এর মধ্যে একটি পূর্ণসংখ্যা হতে হবে।`, 'error');
+    }
+    if (cq + mcq + prac <= 0) return this.toast('অন্তত একটি অংশে পূর্ণমান ০-এর বেশি দিতে হবে।', 'error');
+
+    const marksChanged = cq !== sub.cq || mcq !== sub.mcq || prac !== sub.prac;
+    const nothing = !marksChanged && name === sub.name;
+    if (nothing) { this.cancelEditSubject(); return; }
+
+    // নম্বর এন্ট্রি আগে থেকে থাকলে প্রভাব জানিয়ে অনুমতি নেওয়া
+    let toCap = [];
+    if (marksChanged) {
+      const affected = this._marksAffectedBy(sub);
+      toCap = affected.filter(m => this._n(m.cq) > cq || this._n(m.mcq) > mcq || this._n(m.prac) > prac);
+      if (affected.length) {
+        const msg = `এই বিষয়ে ${affected.length}টি নম্বর এন্ট্রি আগে থেকেই আছে। মানবন্টন বদলালে ফলাফল ও গ্রেড নতুন নিয়মে হিসাব হবে (আগের নম্বর নিজে নিজে বদলাবে না)।` +
+          (toCap.length ? `\n\n⚠ ${toCap.length}টি এন্ট্রির নম্বর নতুন পূর্ণমানের চেয়ে বেশি — চালিয়ে গেলে সেগুলো নতুন পূর্ণমানে ছেঁটে (কমিয়ে) দেওয়া হবে।` : '') +
+          '\n\nচালিয়ে যাবেন?';
+        if (!(await this.confirmBox(msg, { title: 'মানবন্টন পরিবর্তন', icon: '⚠️', confirmText: 'হ্যাঁ, পরিবর্তন করুন' }))) return;
+      }
+    }
+    if (!(await this.checkAdminPin())) return;
+
+    await this.db.put('subjects', { ...sub, classes: [...sub.classes], name, cq, mcq, prac, cfgV: 2 });
+    if (toCap.length) {
+      await this.db.bulkPut('marks', toCap.map(m => ({
+        ...m,
+        cq: Math.min(cq, this._n(m.cq)), mcq: Math.min(mcq, this._n(m.mcq)), prac: Math.min(prac, this._n(m.prac))
+      })));
+    }
+    this._cfgEditing = false;
+    this._cfgEditId = null;
+    await this._afterSubjectChange();
+    this.toast(toCap.length ? `বিষয় আপডেট হয়েছে; ${toCap.length}টি বেশি নম্বর নতুন পূর্ণমানে ছাঁটা হয়েছে।` : 'বিষয় সফলভাবে আপডেট হয়েছে!');
+  },
+
+  /** বিষয়/ব্লক বদলের পর সব জায়গার তালিকা ও ড্রপডাউন সতেজ করা */
+  async _afterSubjectChange() {
+    this.subjects = await this.db.getAll('subjects');
+    this.marks = await this.db.getAll('marks');
+    const prevSub = document.getElementById('mk-subject')?.value;
+    this.renderSubjectConfigTable(true);
+    this.onMarkClassChange();                                   // বিষয়-ড্রপডাউন নতুন নামে সাজানো
+    const subEl = document.getElementById('mk-subject');
+    if (subEl && prevSub && [...subEl.options].some(o => o.value === prevSub)) { subEl.value = prevSub; this.refreshMarkEntryView(); }
+    if (document.getElementById('stu-class') && !document.getElementById('stu-edit-id')?.value) this.populateOptionalSubjects();
+    this.syncAllUI();
+  },
+
+  /* ---------- ব্লক বিল্ডার (বিষয় মেলানো) ---------- */
+  renderBlockBuilder() {
+    const box = document.getElementById('block-builder');
+    if (!box) return;
+    const esc = v => this.esc(v);
+    const F = this._blkForm;
+    const full = s => this._n(s.cq) + this._n(s.mcq) + this._n(s.prac);
+    const ruleOpts = sel => Object.keys(BLOCK_RULES).map(k => `<option value="${k}" ${k === sel ? 'selected' : ''}>${BLOCK_RULES[k].label}</option>`).join('');
+    const rangeLabel = key => key === '9-10' ? '৯ম - ১০ম শ্রেণী' : key === '6-7-8' ? '৬ষ্ঠ - ৮ম শ্রেণী' : key;
+    const eligible = key => this.subjects
+      .filter(s => !s.pairGroup && !s.isOptionalAllowed && this._clsKey(s) === key)
+      .sort((a, b) => this._codeCmp(a, b));
+
+    // নির্বাচন থেকে এমন বিষয় বাদ দেওয়া যা আর যোগ্য নয় (অন্য ডিভাইসে বদলে গেলে)
+    const eligIds = new Set(eligible(F.range).map(s => s.id));
+    F.sel.forEach(id => { if (!eligIds.has(id)) F.sel.delete(id); });
+
+    const checklist = eligible(F.range).map(s => `
+      <label class="flex items-center gap-2 p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 cursor-pointer text-[11px]">
+        <input type="checkbox" value="${esc(s.id)}" ${F.sel.has(s.id) ? 'checked' : ''} onchange="App.onBlockFormToggle(this.value, this.checked)" />
+        <span class="font-mono font-bold">${esc(s.code)}</span>
+        <span class="font-semibold flex-1">${esc(s.name)}</span>
+        <span class="text-slate-500">${full(s)} • ${GROUP_LABELS_BN[s.group] || esc(s.group)}</span>
+      </label>`).join('') || '<p class="text-xs text-slate-400 col-span-full">এই শ্রেণী-পরিসরে ব্লকে যুক্ত করার মতো স্বাধীন বিষয় নেই।</p>';
+
+    const blocks = this.getBlocks();
+    const cards = blocks.map(b => {
+      const add = eligible(b.members[0] ? this._clsKey(b.members[0]) : '');
+      const chips = b.members.map(m => `
+        <span class="inline-flex items-center gap-1 bg-indigo-50 dark:bg-slate-800 border border-indigo-200 dark:border-slate-600 rounded-lg px-2 py-1 text-[11px] font-semibold">
+          <span class="font-mono font-bold">${esc(m.code)}</span> ${esc(m.name)} <span class="text-slate-500">(${full(m)})</span>
+          <button data-key="${esc(b.key)}" data-sid="${esc(m.id)}" onclick="App.removeFromBlock(this.dataset.key, this.dataset.sid)" class="text-rose-500 font-extrabold ml-1" title="ব্লক থেকে সরান">✕</button>
+        </span>`).join('');
+      const ctx = this._blockContexts(b.members);
+      const warn = ctx.every(c => c.count < 2)
+        ? '<div class="text-[11px] font-bold text-amber-700">⚠ এই ব্লকের একাধিক বিষয় কোনো শিক্ষার্থীর একসাথে নেই — তাই কার্যকর হবে না।</div>' : '';
+      return `
+        <div class="border border-blue-200 dark:border-slate-700 rounded-xl p-3 bg-blue-50/40 dark:bg-slate-800/40 space-y-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[10px] font-bold px-2 py-1 rounded bg-slate-200 dark:bg-slate-700">${rangeLabel(this._clsKey(b.members[0]))}</span>
+            <input type="text" value="${esc(b.name)}" maxlength="40" data-key="${esc(b.key)}" onchange="App.renameBlock(this.dataset.key, this.value)" class="modern-input text-xs font-extrabold w-44" title="ব্লকের নাম" />
+            <select data-key="${esc(b.key)}" onchange="App.setBlockRule(this.dataset.key, this.value)" class="modern-input text-xs font-bold" title="পাস-নিয়ম">${ruleOpts(b.rule)}</select>
+            <button data-key="${esc(b.key)}" onclick="App.dissolveBlock(this.dataset.key)" class="ml-auto text-rose-600 font-bold text-xs hover:underline">🗑 ব্লক ভাঙুন</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">${chips}</div>
+          <div class="text-[11px] text-sky-800 dark:text-sky-300 font-semibold">${esc(this.blockRuleTextBn(b.members, b.rule, b.name))}</div>
+          ${warn}
+          <div class="flex flex-wrap items-center gap-2">
+            <select data-addsel="${esc(b.key)}" class="modern-input text-xs">
+              <option value="">— ব্লকে বিষয় যোগ করুন —</option>
+              ${add.map(s => `<option value="${esc(s.id)}">${esc(s.code)} - ${esc(s.name)} (${full(s)})</option>`).join('')}
+            </select>
+            <button data-key="${esc(b.key)}" onclick="App.addToBlock(this.dataset.key)" class="bg-blue-600 text-white text-xs font-bold px-3 py-1.5 rounded-lg">➕ যোগ করুন</button>
+          </div>
+        </div>`;
+    }).join('') || '<p class="text-xs text-slate-400">এখনো কোনো ব্লক নেই।</p>';
+
+    box.innerHTML = `
+      <div class="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h4 class="font-extrabold text-blue-900 dark:text-blue-300">🧩 বিষয় মেলানো ব্লক ও পাস-ফেল নিয়ম</h4>
+            <p class="text-xs text-slate-500 max-w-3xl">একাধিক বিষয় একটি ব্লকে মিলিয়ে একটি সমন্বিত বিষয় (একটি GP/গ্রেড) বানান এবং কীভাবে পাস-ফেল ধরা হবে তা বেছে নিন। ব্লকের বাইরের বিষয়ে প্রতিটি অংশে আলাদা ৩৩% নিয়মই চলে। ৪র্থ (ঐচ্ছিক) বিষয় হওয়ার সুযোগ আছে এমন বিষয় ব্লকে যুক্ত করা যায় না।</p>
+          </div>
+          <button onclick="App.runBlockSelfTest()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-2 rounded-xl" title="নমুনা ডাটায় পাস-ফেল হিসাব যাচাই (আপনার ডাটা বদলায় না)">🧪 স্বয়ং-পরীক্ষা চালান</button>
+        </div>
+
+        <div class="space-y-3">${cards}</div>
+
+        <div class="border border-dashed border-blue-300 dark:border-slate-600 rounded-xl p-3 space-y-2.5">
+          <div class="font-bold text-xs text-blue-900 dark:text-blue-300">➕ নতুন ব্লক তৈরি করুন</div>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs items-end">
+            <select id="blk-new-range" onchange="App.onBlockFormChange('range', this.value)" class="modern-input font-bold">
+              <option value="6-7-8" ${F.range === '6-7-8' ? 'selected' : ''}>৬ষ্ঠ - ৮ম শ্রেণী</option>
+              <option value="9-10" ${F.range === '9-10' ? 'selected' : ''}>৯ম - ১০ম শ্রেণী</option>
+            </select>
+            <input type="text" id="blk-new-name" value="${esc(F.name)}" maxlength="40" oninput="App.onBlockFormChange('name', this.value)" placeholder="ব্লকের নাম (যেমন: পদার্থ + রসায়ন)" class="modern-input font-bold" />
+            <select id="blk-new-rule" onchange="App.onBlockFormChange('rule', this.value)" class="modern-input font-bold">${ruleOpts(F.rule)}</select>
+            <button onclick="App.createBlock()" class="bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold rounded-xl px-3 py-2">🧩 ব্লক তৈরি করুন</button>
+          </div>
+          <p id="blk-new-hint" class="text-[11px] text-sky-800 dark:text-sky-300 font-semibold">${BLOCK_RULES[F.rule].hint}</p>
+          <div class="text-[11px] font-bold text-slate-600 dark:text-slate-300">ব্লকে যুক্ত করার বিষয়গুলো টিক দিন (কমপক্ষে ২টি):</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">${checklist}</div>
+        </div>
+        <div id="blk-selftest-out"></div>
+      </div>
     `;
   },
 
+  onBlockFormChange(field, value) {
+    const F = this._blkForm;
+    if (field === 'range') { F.range = value; F.sel = new Set(); this.renderBlockBuilder(); return; }
+    if (field === 'name') { F.name = value; return; }
+    if (field === 'rule' && BLOCK_RULES[value]) {
+      F.rule = value;
+      const h = document.getElementById('blk-new-hint'); if (h) h.textContent = BLOCK_RULES[value].hint;
+    }
+  },
+  onBlockFormToggle(id, checked) {
+    if (checked) this._blkForm.sel.add(id); else this._blkForm.sel.delete(id);
+  },
+
+  /** ব্লকের সব সদস্যে একই নাম/নিয়ম বসানো (বা ব্লক সরানো) — নতুন অবজেক্ট লিখে, মূল অবজেক্ট বদলায় না */
+  _withBlock(sub, pg, name, rule) {
+    const { pairGroup, blockName, passRule, ...rest } = sub;
+    const out = { ...rest, classes: [...sub.classes], cfgV: 2 };
+    if (pg) { out.pairGroup = pg; out.blockName = name; out.passRule = rule; }
+    return out;
+  },
+
+  async createBlock() {
+    const F = this._blkForm;
+    const name = F.name.trim();
+    const subs = [...F.sel].map(id => this.subjects.find(s => s.id === id)).filter(Boolean);
+    if (!name) return this.toast('ব্লকের একটি নাম দিন।', 'error');
+    if (subs.length < 2) return this.toast('ব্লক বানাতে কমপক্ষে ২টি বিষয় টিক দিন।', 'error');
+    if (subs.some(s => s.pairGroup || s.isOptionalAllowed || this._clsKey(s) !== F.range)) {
+      this.renderBlockBuilder();
+      return this.toast('নির্বাচিত বিষয়ের তালিকা বদলে গেছে — আবার নির্বাচন করুন।', 'error');
+    }
+    if (this._blockContexts(subs).every(c => c.count < 2)) {
+      return this.toast('এই বিষয়গুলো কোনো শিক্ষার্থী একসাথে পড়ে না (ভিন্ন বিভাগের) — ব্লক বানানো যাবে না।', 'error');
+    }
+    if (!(await this.checkAdminPin())) return;
+    const pg = 'BLK_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    await this.db.bulkPut('subjects', subs.map(s => this._withBlock(s, pg, name, F.rule)));
+    this._blkForm = { range: F.range, name: '', rule: F.rule, sel: new Set() };
+    await this._afterSubjectChange();
+    this.toast(`"${name}" ব্লক তৈরি হয়েছে (${subs.length}টি বিষয়)।`);
+  },
+
+  async renameBlock(key, value) {
+    const b = this.getBlockByKey(key);
+    const name = String(value || '').trim();
+    if (!b) return;
+    if (!name) { this.toast('ব্লকের নাম ফাঁকা রাখা যাবে না।', 'error'); this.renderBlockBuilder(); return; }
+    if (name === b.name) return;
+    await this.db.bulkPut('subjects', b.members.map(s => this._withBlock(s, s.pairGroup, name, this.getBlockRule(b.members[0]))));
+    await this._afterSubjectChange();
+    this.toast('ব্লকের নাম পরিবর্তন হয়েছে।');
+  },
+
+  async setBlockRule(key, rule) {
+    const b = this.getBlockByKey(key);
+    if (!b || !BLOCK_RULES[rule]) return;
+    if (rule === b.rule) return;
+    if (!(await this.checkAdminPin())) { this.renderBlockBuilder(); return; }
+    await this.db.bulkPut('subjects', b.members.map(s => this._withBlock(s, s.pairGroup, b.name, rule)));
+    await this._afterSubjectChange();
+    this.toast(`"${b.name}" ব্লকের নিয়ম: ${BLOCK_RULES[rule].label}`);
+  },
+
+  async addToBlock(key) {
+    const b = this.getBlockByKey(key);
+    const sel = document.querySelector(`select[data-addsel="${key}"]`);
+    const sid = sel ? sel.value : '';
+    if (!b) return;
+    if (!sid) return this.toast('যোগ করার বিষয়টি বেছে নিন।', 'error');
+    const sub = this.subjects.find(s => s.id === sid);
+    if (!sub || sub.pairGroup || sub.isOptionalAllowed || this._clsKey(sub) !== this._clsKey(b.members[0])) {
+      this.renderBlockBuilder();
+      return this.toast('বিষয়টি এই ব্লকে যোগ করা যাচ্ছে না।', 'error');
+    }
+    if (!(await this.checkAdminPin())) return;
+    await this.db.put('subjects', this._withBlock(sub, b.pairGroup, b.name, b.rule));
+    await this._afterSubjectChange();
+    this.toast(`"${sub.name}" ব্লক "${b.name}"-এ যুক্ত হয়েছে।`);
+  },
+
+  async removeFromBlock(key, sid) {
+    const b = this.getBlockByKey(key);
+    if (!b) return;
+    const sub = b.members.find(m => m.id === sid);
+    if (!sub) return;
+    if (b.members.length <= 2) {
+      if (!(await this.confirmBox(`"${b.name}" ব্লকে মাত্র ২টি বিষয় আছে। একটি সরালে পুরো ব্লক ভেঙে দুটি বিষয়ই স্বাধীন (আলাদা পাস) হয়ে যাবে। চালিয়ে যাবেন?`, { title: 'ব্লক ভাঙবে', icon: '🧩', danger: true, confirmText: 'হ্যাঁ, ভাঙুন' }))) return;
+      if (!(await this.checkAdminPin())) return;
+      await this.db.bulkPut('subjects', b.members.map(s => this._withBlock(s, null)));
+      await this._afterSubjectChange();
+      return this.toast(`"${b.name}" ব্লক ভেঙে দেওয়া হয়েছে।`);
+    }
+    if (!(await this.checkAdminPin())) return;
+    await this.db.put('subjects', this._withBlock(sub, null));
+    await this._afterSubjectChange();
+    this.toast(`"${sub.name}" ব্লক থেকে সরানো হয়েছে।`);
+  },
+
+  async dissolveBlock(key) {
+    const b = this.getBlockByKey(key);
+    if (!b) return;
+    if (!(await this.confirmBox(`"${b.name}" ব্লক ভেঙে দিলে এর ${b.members.length}টি বিষয় আলাদা আলাদা বিষয় হিসেবে (প্রতিটি অংশে ৩৩%) পাস-ফেল হবে এবং GPA হিসাবে আলাদা ইউনিট গণ্য হবে। চালিয়ে যাবেন?`, { title: 'ব্লক ভাঙুন', icon: '🗑', danger: true, confirmText: 'হ্যাঁ, ভাঙুন' }))) return;
+    if (!(await this.checkAdminPin())) return;
+    await this.db.bulkPut('subjects', b.members.map(s => this._withBlock(s, null)));
+    await this._afterSubjectChange();
+    this.toast(`"${b.name}" ব্লক ভেঙে দেওয়া হয়েছে।`);
+  },
+
+  /* ---------- বিষয় যোগ / মোছা / রিসেট ---------- */
   async addCustomSubject(e) {
     e.preventDefault();
     const code = document.getElementById('sub-code').value.trim();
@@ -2384,7 +2820,24 @@ Object.assign(App, {
     const mcq = parseInt(document.getElementById('sub-mcq').value, 10) || 0;
     const prac = parseInt(document.getElementById('sub-prac').value, 10) || 0;
 
-    const pairGroup = ['101', '102'].includes(code) ? 'BANGLA' : ['107', '108'].includes(code) ? 'ENGLISH' : undefined;
+    if (!code || !name) return this.toast('বিষয় কোড ও নাম দিন।', 'error');
+    if (cq + mcq + prac <= 0) return this.toast('অন্তত একটি অংশে পূর্ণমান ০-এর বেশি দিতে হবে।', 'error');
+    // একই শ্রেণী ও বিভাগে একই কোড দুইবার হলে নম্বর একে অপরের উপর লেখা হয়ে যেত
+    const clash = this.subjects.find(x => String(x.code) === code && x.classes.some(c => classes.includes(c)) &&
+      (x.group === group || x.group === 'ALL' || group === 'ALL'));
+    if (clash) return this.toast(`কোড ${code} এই শ্রেণী/বিভাগে আগে থেকেই আছে ("${clash.name}")। অন্য একটি কোড দিন।`, 'error');
+
+    // পুরোনো স্বয়ংক্রিয় নিয়ম: ১০১/১০২ = বাংলা, ১০৭/১০৮ = ইংরেজি জোড়া। আগে থেকে ওই ব্লক থাকলে তার নাম/নিয়ম মেনে যুক্ত হয়
+    const legacyPg = ['101', '102'].includes(code) ? 'BANGLA' : ['107', '108'].includes(code) ? 'ENGLISH' : undefined;
+    let blockPart = {};
+    if (legacyPg) {
+      const sib = this.subjects.find(x => x.pairGroup === legacyPg && this._clsKey(x) === classes.join('-'));
+      blockPart = {
+        pairGroup: legacyPg,
+        blockName: sib ? this.getBlockName(sib) : (legacyPg === 'BANGLA' ? 'বাংলা' : 'ইংরেজি'),
+        passRule: sib ? this.getBlockRule(sib) : (legacyPg === 'BANGLA' ? 'partwise' : 'total')
+      };
+    }
 
     const newSub = {
       id: `custom_${Date.now()}`,
@@ -2395,37 +2848,128 @@ Object.assign(App, {
       cq,
       mcq,
       prac,
-      ...(pairGroup ? { pairGroup } : {}),
+      cfgV: 2,
+      ...blockPart,
       // শুধু "ঐচ্ছিক / ৪র্থ বিষয়" নির্বাচন করলেই ঐচ্ছিক হবে (আগে ৯ম-১০ম-এর সব কাস্টম বিষয় ভুলবশত ঐচ্ছিক হয়ে হারিয়ে যেত)
       isOptionalAllowed: (classes.includes('9') || classes.includes('10')) && (document.getElementById('sub-type')?.value === 'optional')
     };
     await this.db.put('subjects', newSub);
-    this.subjects = await this.db.getAll('subjects');
     e.target.reset();
-    this.renderSubjectConfigTable();
-    this.onMarkClassChange();
-    this.syncAllUI();
-    this.toast('নতুন বিষয় সফলভাবে যুক্ত হয়েছে!');
+    await this._afterSubjectChange();
+    this.toast('নতুন বিষয় সফলভাবে যুক্ত হয়েছে!');
   },
 
   async deleteSubject(id) {
-    if (!(await this.confirmBox('আপনি কি এই বিষয়টি তালিকা থেকে মুছে ফেলতে চান?', { title: 'বিষয় মুছুন', danger: true, confirmText: 'মুছে ফেলুন' }))) return;
+    const sub = this.subjects.find(s => s.id === id);
+    if (!sub) return;
+    const inBlock = sub.pairGroup ? this.getBlockOf(sub) : null;
+    const msg = 'আপনি কি এই বিষয়টি তালিকা থেকে মুছে ফেলতে চান?' +
+      (inBlock ? `\n\n(এটি "${inBlock.name}" ব্লকের অংশ। মুছলে ব্লকে ২টির কম বিষয় থাকলে ব্লক ভেঙে যাবে।)` : '');
+    if (!(await this.confirmBox(msg, { title: 'বিষয় মুছুন', danger: true, confirmText: 'মুছে ফেলুন' }))) return;
     await this.db.delete('subjects', id);
-    this.subjects = await this.db.getAll('subjects');
-    this.renderSubjectConfigTable();
-    this.onMarkClassChange();
-    this.syncAllUI();
+    if (this._cfgEditId === id) { this._cfgEditing = false; this._cfgEditId = null; }
+    // ব্লকে একটি মাত্র বিষয় বাকি থাকলে তাকে স্বাধীন করা (এক সদস্যের ব্লক অর্থহীন)
+    if (inBlock && inBlock.members.length - 1 === 1) {
+      const rest = inBlock.members.find(m => m.id !== id);
+      await this.db.put('subjects', this._withBlock(rest, null));
+    }
+    await this._afterSubjectChange();
   },
 
   async resetDefaultSubjects() {
-    if (!(await this.confirmBox('ডিফল্ট NCTB বিষয় তালিকায় রিসেট করতে চান?', { title: 'ডিফল্টে রিসেট', icon: '♻️', danger: true, confirmText: 'রিসেট করুন' }))) return;
+    if (!(await this.confirmBox('ডিফল্ট NCTB বিষয় তালিকায় রিসেট করতে চান? (আপনার সব এডিট, নতুন বিষয় ও ব্লক মুছে ডিফল্টে ফিরবে)', { title: 'ডিফল্টে রিসেট', icon: '♻️', danger: true, confirmText: 'রিসেট করুন' }))) return;
     await this.db.clear('subjects');
-    await this.db.bulkPut('subjects', DEFAULT_NCTB_SUBJECTS);
-    this.subjects = await this.db.getAll('subjects');
-    this.renderSubjectConfigTable();
-    this.onMarkClassChange();
-    this.syncAllUI();
-    this.toast('ডিফল্ট বাংলা ১ম/২য় ও ইংরেজি ১ম/২য় পত্রযুক্ত NCTB কারিকুলাম রিসেট সম্পন্ন হয়েছে।');
+    await this.db.bulkPut('subjects', cloneDefaultSubjects());
+    this._cfgEditing = false;
+    this._cfgEditId = null;
+    this._blkForm = { range: '6-7-8', name: '', rule: 'total', sel: new Set() };
+    await this._afterSubjectChange();
+    this.toast('ডিফল্ট বাংলা ১ম/২য় ও ইংরেজি ১ম/২য় পত্রযুক্ত NCTB কারিকুলাম রিসেট সম্পন্ন হয়েছে।');
+  },
+
+  /* ---------- স্বয়ং-পরীক্ষা: নমুনা ডাটায় পাস-ফেল হিসাব যাচাই (ডাটাবেসে কিছুই লেখে না) ---------- */
+  selfTestBlocks() {
+    const rows = [];
+    const sv = { subjects: this.subjects, students: this.students, marks: this.marks };
+    const ok = (name, cond, detail) => rows.push({ name, ok: !!cond, detail: detail || '' });
+    const sess = this.session;
+    const stu = { recordId: `${sess}_ZZ0001`, uid: 'ZZ0001', session: sess, nameBn: 'টেস্ট', nameEn: 'Test', cls: '6', group: 'General', roll: 1, mainElective: '', optionalSubject: '', photo: '' };
+    const M = (code, cq, mcq, prac) => ({ id: `${sess}_Half-Yearly_ZZ0001_${code}`, session: sess, exam: 'Half-Yearly', uid: 'ZZ0001', subCode: code, cq, mcq, prac });
+    const run = (subjects, marks) => {
+      this.subjects = subjects; this.students = [stu]; this.marks = marks;
+      return this.computeClassResults('6', 'General', 'Half-Yearly').results[0];
+    };
+    // ফিক্সচার = আসল ডিফল্ট ৬ষ্ঠ শ্রেণীর বিষয় (বাংলা, ইংরেজি, গণিত ১০৯, বিজ্ঞান ১২৭, ধর্ম ১১১, বাংলাদেশ ১৫০, ICT ১৫৪); কিছু বিষয় ব্লকে বসানো হয়
+    const withBlock = (codes, rule) => cloneDefaultSubjects().map(x =>
+      (x.classes.includes('6') && x.group === 'General' && codes.includes(x.code)) ? { ...x, pairGroup: 'BLK_T', blockName: 'টেস্ট', passRule: rule } : x);
+    const marks = (pct, over = {}) => cloneDefaultSubjects().filter(x => x.classes.includes('6') && x.group === 'General')
+      .map(x => over[x.code] ? M(x.code, ...over[x.code]) : M(x.code, Math.round(x.cq * pct), Math.round(x.mcq * pct), Math.round(x.prac * pct)));
+    const BASE = cloneDefaultSubjects();
+    try {
+      // ১) ব্লক ছাড়া: বিজ্ঞানে (১২৭) লিখিত ১০/৭০ → ফেল; ইউনিট ৭
+      let r = run(BASE, marks(0.85, { 127: [10, 0, 0] }));
+      ok('ব্লক ছাড়া: একটি বিষয়ে কম নম্বরে ফেল (৭টি ইউনিট)', r && !r.passed && r.failedCount === 1 && r.compulsoryCount === 7, r && `passed=${r.passed}, failed=${r.failedCount}, units=${r.compulsoryCount}`);
+
+      // ২) "সমন্বিত মোট" (গণিত+বিজ্ঞান): একই নম্বরে মোট ৩৩%+ → পাস, ইউনিট ১টি কমে ৬
+      r = run(withBlock(['109', '127'], 'total'), marks(0.85, { 127: [10, 0, 0] }));
+      ok('সমন্বিত মোট: এক বিষয়ে কম হলেও মোট ৩৩% হলে পাস', r && r.passed && r.compulsoryCount === 6, r && `passed=${r.passed}, units=${r.compulsoryCount}`);
+
+      // ৩) "প্রতিটিতে আলাদা পাস": একই নম্বরে ফেল
+      r = run(withBlock(['109', '127'], 'each'), marks(0.85, { 127: [10, 0, 0] }));
+      ok('প্রতিটিতে আলাদা পাস: একটিতে ফেল করলে পুরো ব্লক ফেল', r && !r.passed && r.failedCount === 1 && r.compulsoryCount === 6, r && `passed=${r.passed}, failed=${r.failedCount}, units=${r.compulsoryCount}`);
+
+      // ৪) "প্রতিটিতে আলাদা পাস": দুটিতেই পাস করলে পাস
+      r = run(withBlock(['109', '127'], 'each'), marks(0.85));
+      ok('প্রতিটিতে আলাদা পাস: দুটিতেই পাস করলে পাস', r && r.passed && r.gpa === 5, r && `passed=${r.passed}, gpa=${r.gpa}`);
+
+      // ৫) অংশভিত্তিক বনাম মোট: লিখিত যোগফল ঠিক, MCQ যোগফল (৮/৬০) কম, মোট ঠিক
+      const mk5 = marks(0.85, { 109: [70, 5, 0], 127: [70, 3, 0] });
+      r = run(withBlock(['109', '127'], 'partwise'), mk5);
+      ok('অংশভিত্তিক: MCQ যোগফল কম হলে ফেল', r && !r.passed, r && `passed=${r.passed}`);
+      r = run(withBlock(['109', '127'], 'total'), mk5);
+      ok('সমন্বিত মোট: একই নম্বরে পাস (শুধু মোট দেখা হয়)', r && r.passed, r && `passed=${r.passed}`);
+
+      // ৬) অ-সন্নিহিত ব্লক (১০৯ ও ১৫০; মাঝে ১১১, ১২৭): মার্কশিটে পাশাপাশি
+      r = run(withBlock(['109', '150'], 'total'), marks(0.85));
+      const codes = r ? r.subDetails.map(d => d.sub.code) : [];
+      const i1 = codes.indexOf('109'), i2 = codes.indexOf('150');
+      ok('ব্লকের বিষয়গুলো পাশাপাশি সাজানো (মার্কশিটের rowspan-এর জন্য)', Math.abs(i1 - i2) === 1, codes.join(','));
+      ok('ব্লকের প্রথম সদস্যে isPairFirst ও pairSpan=২', r && r.subDetails[Math.min(i1, i2)].isPairFirst === true && r.subDetails[Math.min(i1, i2)].pairSpan === 2 && r.subDetails[Math.max(i1, i2)].isPaired === true, r && JSON.stringify([r.subDetails[Math.min(i1, i2)].isPairFirst, r.subDetails[Math.min(i1, i2)].pairSpan]));
+
+      // ৭) ৩ বিষয়ের ব্লক, "প্রতিটিতে আলাদা পাস": একটিতে ফেল → ফেল; ইউনিট ৫
+      r = run(withBlock(['109', '127', '150'], 'each'), marks(0.85, { 150: [5, 0, 0] }));
+      ok('৩-বিষয়ের ব্লক: একটিতে ফেল করলে ফেল (ইউনিট ৫)', r && !r.passed && r.compulsoryCount === 5, r && `passed=${r.passed}, units=${r.compulsoryCount}`);
+
+      // ৮) ডিফল্ট বাংলা (অংশভিত্তিক) ও ইংরেজি (সমন্বিত মোট) আগের মতোই
+      r = run(BASE, marks(0.85, { 101: [20, 25, 0], 102: [30, 12, 0] }));
+      ok('ডিফল্ট বাংলা: ১ম পত্রে লিখিত কম হলেও সমন্বিত পাস', r && r.passed, r && `passed=${r.passed}`);
+      r = run(BASE, marks(0.85, { 107: [20, 0, 0], 108: [30, 0, 0] }));
+      ok('ডিফল্ট ইংরেজি: মোট ঠিক ৩৩%-এ পাস', r && r.passed, r && `passed=${r.passed}`);
+      r = run(BASE, marks(0.85, { 107: [20, 0, 0], 108: [29, 0, 0] }));
+      ok('ডিফল্ট ইংরেজি: মোট ৩৩%-এর নিচে ফেল', r && !r.passed, r && `passed=${r.passed}`);
+      r = run(BASE, marks(0.85));
+      ok('ডিফল্ট ৬ষ্ঠ শ্রেণী: সব ৮৫% → GPA 5.00, ৭টি ইউনিট', r && r.passed && r.gpa === 5 && r.compulsoryCount === 7, r && `gpa=${r.gpa}, units=${r.compulsoryCount}`);
+    } catch (err) {
+      ok('স্বয়ং-পরীক্ষা চলাকালীন কোনো ত্রুটি হয়নি', false, err && err.message);
+    } finally {
+      this.subjects = sv.subjects; this.students = sv.students; this.marks = sv.marks;     // আসল ডাটা ফেরত
+    }
+    return rows;
+  },
+
+  runBlockSelfTest() {
+    const rows = this.selfTestBlocks();
+    const bad = rows.filter(r => !r.ok).length;
+    const out = document.getElementById('blk-selftest-out');
+    if (out) {
+      out.innerHTML = `
+        <div class="border ${bad ? 'border-rose-400 bg-rose-50' : 'border-emerald-400 bg-emerald-50'} rounded-xl p-3 text-xs space-y-1 text-slate-900">
+          <div class="font-extrabold">${bad ? `❌ ${bad}টি পরীক্ষা ব্যর্থ` : `✅ সব ${rows.length}টি পরীক্ষা সফল`} (আপনার ডাটা বদলায়নি)</div>
+          ${rows.map(r => `<div>${r.ok ? '✅' : '❌'} ${this.esc(r.name)}${r.ok ? '' : ` <span class="text-rose-700">[${this.esc(r.detail)}]</span>`}</div>`).join('')}
+        </div>`;
+    }
+    this.toast(bad ? `স্বয়ং-পরীক্ষা: ${bad}টি ব্যর্থ!` : `স্বয়ং-পরীক্ষা: সব ${rows.length}টি সফল ✅`, bad ? 'error' : 'success');
+    return rows;
   },
 
   exportMarksExcel() {
@@ -2562,7 +3106,9 @@ Object.assign(App, {
    * items = [{ sub, cq, mcq, prac }, ...]
    */
   evaluatePairCombined(items) {
-    const pg = items[0].sub.pairGroup;
+    // নির্ণায়ক: সবচেয়ে ছোট কোডের সদস্যের নিয়ম (সব সদস্যে একই বসানো থাকে; ভিন্ন হলেও ফল স্থির থাকে)
+    const lead = items.reduce((a, b) => this._codeCmp(b.sub, a.sub) < 0 ? b : a).sub;
+    const rule = this.getBlockRule(lead);
     let tCq = 0, tMcq = 0, tPrac = 0, mCq = 0, mMcq = 0, mPrac = 0;
     items.forEach(it => {
       const s = it.sub;
@@ -2575,10 +3121,26 @@ Object.assign(App, {
     const total = tCq + tMcq + tPrac;
 
     let cqPass = true, mcqPass = true, pracPass = true, passed, failReason = '';
-    const partwise = pg === 'BANGLA' && (mMcq > 0 || mPrac > 0);
+    const partwise = rule === 'partwise' && (mMcq > 0 || mPrac > 0);
 
     if (full === 0) {
       passed = false; failReason = 'পূর্ণমান নেই';
+    } else if (rule === 'each') {
+      // প্রতিটি বিষয়ে আলাদা পাস আবশ্যক: প্রতিটির লিখিত/MCQ/ব্যবহারিক আলাদাভাবে ৩৩%
+      const failed = [];
+      items.forEach(it => {
+        const s = it.sub;
+        const mx = { cq: this._n(s.cq), mcq: this._n(s.mcq), prac: this._n(s.prac) };
+        const okC = mx.cq === 0 || Math.min(mx.cq, this._n(it.cq)) >= this.getPassMarkLimit(mx.cq);
+        const okM = mx.mcq === 0 || Math.min(mx.mcq, this._n(it.mcq)) >= this.getPassMarkLimit(mx.mcq);
+        const okP = mx.prac === 0 || Math.min(mx.prac, this._n(it.prac)) >= this.getPassMarkLimit(mx.prac);
+        if (!okC) cqPass = false;
+        if (!okM) mcqPass = false;
+        if (!okP) pracPass = false;
+        if (!(okC && okM && okP)) failed.push(s.code);
+      });
+      passed = failed.length === 0;
+      failReason = failed.length ? `কোড ${failed.join(', ')} ফেল` : '';
     } else if (partwise) {
       cqPass = mCq === 0 || tCq >= this.getPassMarkLimit(mCq);
       mcqPass = mMcq === 0 || tMcq >= this.getPassMarkLimit(mMcq);
@@ -2620,27 +3182,15 @@ Object.assign(App, {
     });
     const pc = this.evaluatePairCombined(items);
     pc.complete = complete;
-    pc.label = sub.pairGroup === 'BANGLA' ? 'বাংলা' : 'ইংরেজি';
+    pc.label = this.getBlockName(sub);
     return pc;
   },
 
-  /** বাংলা/ইংরেজি পত্রের পাস-নিয়মের বর্ণনা (ব্যানারে দেখানোর জন্য) */
+  /** ব্লকের পাস-নিয়মের বর্ণনা (ব্যানারে দেখানোর জন্য) */
   pairRuleTextBn(sub) {
-    const sibs = this.subjects.filter(x => x.pairGroup === sub.pairGroup && x.group === sub.group &&
-      x.classes.some(c => sub.classes.includes(c)));
-    const list = sibs.length ? sibs : [sub];
-    const mCq = list.reduce((a, x) => a + this._n(x.cq), 0);
-    const mMcq = list.reduce((a, x) => a + this._n(x.mcq), 0);
-    const mPrac = list.reduce((a, x) => a + this._n(x.prac), 0);
-    const full = mCq + mMcq + mPrac;
-    if (sub.pairGroup === 'BANGLA' && (mMcq > 0 || mPrac > 0)) {
-      return `বাংলা ১ম+২য় পত্র একটি সমন্বিত বিষয়: লিখিত যোগফল ${mCq}-এ কমপক্ষে ${this.getPassMarkLimit(mCq)}` +
-        (mMcq > 0 ? `, MCQ যোগফল ${mMcq}-এ কমপক্ষে ${this.getPassMarkLimit(mMcq)}` : '') +
-        (mPrac > 0 ? `, ব্যবহারিক যোগফল ${mPrac}-এ কমপক্ষে ${this.getPassMarkLimit(mPrac)}` : '') +
-        ' পেলে পাস। এক পত্রে আলাদা পাস বাধ্যতামূলক নয়।';
-    }
-    const nm = sub.pairGroup === 'BANGLA' ? 'বাংলা' : 'ইংরেজি';
-    return `${nm} ১ম+২য় পত্র একটি সমন্বিত বিষয়: মোট ${full}-এ কমপক্ষে ${this.getPassMarkLimit(full)} (৩৩%) পেলে পাস। এক পত্রে কম হলেও অন্য পত্র দিয়ে পূরণ হলে চলবে।`;
+    const blk = this.getBlockOf(sub);
+    const members = blk ? blk.members : [sub];
+    return this.blockRuleTextBn(members, blk ? blk.rule : this.getBlockRule(sub), blk ? blk.name : this.getBlockName(sub));
   },
 
   /** গ্রেড/স্ট্যাটাস ব্যাজ (পেয়ার পত্র হলে সমন্বিত ফলাফল দেখায়) */
@@ -2706,6 +3256,20 @@ Object.assign(App, {
         if (a.isOptional !== b.isOptional) return a.isOptional ? 1 : -1;
         return Number(a.sub.code) - Number(b.sub.code);
       });
+
+      // ব্লকের বিষয়গুলো পাশাপাশি রাখা — নইলে মার্কশিটের rowspan (সমন্বিত গ্রেড ঘর) ভুল সারিতে ছড়িয়ে যায়
+      {
+        const seenBlk = new Set(), ordered = [];
+        subDetails.forEach(d => {
+          const pg = (!d.isOptional && d.sub.pairGroup) ? d.sub.pairGroup : null;
+          if (!pg) { ordered.push(d); return; }
+          if (seenBlk.has(pg)) return;
+          seenBlk.add(pg);
+          subDetails.filter(x => !x.isOptional && x.sub.pairGroup === pg).forEach(x => ordered.push(x));
+        });
+        subDetails.length = 0;
+        ordered.forEach(x => subDetails.push(x));
+      }
 
       const compulsoryRaw = subDetails.filter(d => !d.isOptional);
       const optionalSub = subDetails.find(d => d.isOptional);
@@ -4133,14 +4697,9 @@ Object.assign(App, {
   },
 
   /* ==================== BACKUP, RESTORE & DYNAMIC PRINT ENGINE ==================== */
-  async exportFullBackup() {
-    const nowStr = new Date().toLocaleString('bn-BD');
-    this.settings.lastBackup = nowStr;
-    await this.db.put('settings', this.settings);
-    const lbl = document.getElementById('last-backup-label');
-    if (lbl) lbl.textContent = nowStr;
-
-    const payload = {
+  /** সম্পূর্ণ ব্যাকআপের JSON-অবজেক্ট (ম্যানুয়াল ডাউনলোড ও Drive-এর দৈনিক অটো-ব্যাকআপ — দুটোতেই হুবহু একই) */
+  async buildBackupPayload() {
+    return {
       meta: { app: 'SchoolERP_BD_v5', exportedAt: new Date().toISOString() },
       settings: this.settings,
       students: await this.db.getAll('students'),
@@ -4150,6 +4709,16 @@ Object.assign(App, {
       qrattendance: await this.db.getAll('qrattendance'),
       fees: await this.db.getAll('fees')
     };
+  },
+
+  async exportFullBackup() {
+    const nowStr = new Date().toLocaleString('bn-BD');
+    this.settings.lastBackup = nowStr;
+    await this.db.put('settings', this.settings);
+    const lbl = document.getElementById('last-backup-label');
+    if (lbl) lbl.textContent = nowStr;
+
+    const payload = await this.buildBackupPayload();
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
