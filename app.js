@@ -1996,19 +1996,22 @@ Object.assign(App, {
 
     const rows = list.map(s => {
       const isOpt = sub.isOptionalAllowed && this.getStudentOptionalCode(s) === sub.code;
+      // নাম + ব্যাজ সবসময় এক লাইনে (nowrap)। অস্বাভাবিক লম্বা নামে শুধু ওই সারির ফন্ট সামান্য ছোট হয়, যাতে পেজের বাইরে না যায়।
+      const nameLen = String(s.nameBn || '').length + (isOpt ? 9 : 0);
+      const nameFs = nameLen > 46 ? 'font-size:10px;' : (nameLen > 38 ? 'font-size:11px;' : '');
       return `
-        <tr class="h-8">
+        <tr class="h-8" style="page-break-inside:avoid;break-inside:avoid;">
           <td class="text-center font-bold">${s.roll}</td>
-          <td class="font-mono text-center">${s.uid}</td>
-          <td class="font-semibold">
+          <td class="font-mono text-center" style="white-space:nowrap;">${s.uid}</td>
+          <td class="font-semibold" style="white-space:nowrap;${nameFs}">
             ${s.nameBn}
-            ${isOpt ? `<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 5px;border-radius:4px;font-size:9px;margin-left:4px;font-weight:700;">৪র্থ বিষয়</span>` : ''}
+            ${isOpt ? `<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 5px;border-radius:4px;font-size:9px;margin-left:4px;font-weight:700;white-space:nowrap;">৪র্থ বিষয়</span>` : ''}
           </td>
-          <td class="w-24 text-center text-slate-300">${sub.cq === 0 ? '×' : ''}</td>
-          <td class="w-24 text-center text-slate-300">${sub.mcq === 0 ? '×' : ''}</td>
-          <td class="w-24 text-center text-slate-300">${sub.prac === 0 ? '×' : ''}</td>
-          <td class="w-24"></td>
-          <td class="w-32"></td>
+          <td class="text-center text-slate-300">${sub.cq === 0 ? '×' : ''}</td>
+          <td class="text-center text-slate-300">${sub.mcq === 0 ? '×' : ''}</td>
+          <td class="text-center text-slate-300">${sub.prac === 0 ? '×' : ''}</td>
+          <td></td>
+          <td></td>
         </tr>
       `;
     }).join('');
@@ -2017,24 +2020,34 @@ Object.assign(App, {
       <div id="printable-blank-sheet">
         ${header}
         <table class="w-full text-xs border-collapse formal-table mt-2">
+          <colgroup>
+            <col style="width:11mm" />
+            <col style="width:21mm" />
+            <col />
+            <col style="width:17mm" />
+            <col style="width:17mm" />
+            <col style="width:17mm" />
+            <col style="width:15mm" />
+            <col style="width:24mm" />
+          </colgroup>
           <thead>
             <tr>
-              <th class="w-14">রোল</th>
-              <th class="w-28">ইউনিক আইডি</th>
-              <th>শিক্ষার্থীর নাম</th>
-              <th>লিখিত (পূর্ণমান:${sub.cq} | পাস:${cqPass})</th>
-              <th>MCQ/ব্যাকরণ (পূর্ণমান:${sub.mcq} | পাস:${mcqPass})</th>
-              <th>ব্যবহারিক (পূর্ণমান:${sub.prac} | পাস:${pracPass})</th>
-              <th>প্রাপ্ত মোট</th>
-              <th>শিক্ষকের স্বাক্ষর</th>
+              <th style="position:static;">রোল</th>
+              <th style="position:static;">ইউনিক আইডি</th>
+              <th style="position:static;">শিক্ষার্থীর নাম</th>
+              <th style="position:static;">লিখিত (পূর্ণমান:${sub.cq} | পাস:${cqPass})</th>
+              <th style="position:static;">MCQ/ব্যাকরণ (পূর্ণমান:${sub.mcq} | পাস:${mcqPass})</th>
+              <th style="position:static;">ব্যবহারিক (পূর্ণমান:${sub.prac} | পাস:${pracPass})</th>
+              <th style="position:static;">প্রাপ্ত মোট</th>
+              <th style="position:static;">শিক্ষকের স্বাক্ষর</th>
             </tr>
           </thead>
           <tbody>${rows}</tbody>
         </table>
-        <div class="flex justify-between mt-10 text-xs pt-4">
-          <div class="border-t border-slate-800 px-4 pt-1 font-bold">বিষয় শিক্ষকের পূর্ণ স্বাক্ষর ও তারিখ</div>
-          <div class="border-t border-slate-800 px-4 pt-1 font-bold">কম্পিউটার অপারেটরের স্বাক্ষর</div>
-          <div class="border-t border-slate-800 px-4 pt-1 font-bold">প্রধান শিক্ষক / পরীক্ষা নিয়ন্ত্রক</div>
+        <div class="flex justify-between mt-10 text-xs pt-4" style="color:#0f172a;page-break-inside:avoid;break-inside:avoid;">
+          <div class="border-t border-slate-800 px-4 pt-1 font-bold" style="border-top:1px solid #1e293b;color:#0f172a;text-align:center;">বিষয় শিক্ষকের পূর্ণ স্বাক্ষর ও তারিখ</div>
+          <div class="border-t border-slate-800 px-4 pt-1 font-bold" style="border-top:1px solid #1e293b;color:#0f172a;text-align:center;">কম্পিউটার অপারেটরের স্বাক্ষর</div>
+          <div class="border-t border-slate-800 px-4 pt-1 font-bold" style="border-top:1px solid #1e293b;color:#0f172a;text-align:center;">প্রধান শিক্ষক / পরীক্ষা নিয়ন্ত্রক</div>
         </div>
       </div>
     `;
