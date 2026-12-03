@@ -3855,7 +3855,7 @@ Object.assign(App, {
             <div>${barcodeSvg}</div>
           </div>
 
-          <div class="flex justify-between items-end pt-2 px-1 text-[10px]">
+          <div class="flex justify-between items-end pt-2 px-1 text-[10px]"style=" MARGIN-TOP: 0;">
             <div class="flex items-center gap-2">
               <img src="${qrVerifyUrl}" alt="QR" class="ms-qr" />
               <div class="text-[11px] text-slate-700 leading-snug">
