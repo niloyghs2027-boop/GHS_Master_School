@@ -33,7 +33,7 @@
     // শুধু এই ইমেইল(গুলো) দিয়ে লগইন করা যাবে (ছোট হাতের অক্ষরে লিখুন, কমা দিয়ে আলাদা করুন)।
     // নতুন ইমেইল যোগ করতে নিচের লাইনের শেষে , দিয়ে নতুন ইমেইল বসান। যেমন:
     // ALLOWED_EMAILS: ['niloyghs2027@gmail.com', 'teacher1@gmail.com', 'teacher2@gmail.com'],
-    ALLOWED_EMAILS: ['niloyghs2027@gmail.com','niloyb.info@gmail.com'],
+    ALLOWED_EMAILS: ['niloyghs2027@gmail.com','niloyb.info@gmail.com','s118487@gmail.com'],
 
     // ডাটার মালিক (এই অ্যাকাউন্টের Google Drive-এ শেয়ার্ড ফোল্ডার থাকবে)। ফাঁকা রাখলে ALLOWED_EMAILS-এর প্রথম ইমেইলই মালিক।
     // নতুন সেটআপে সবার আগে মালিককে একবার লগইন করতে হবে — তখনই বাকিদের সাথে ফোল্ডার শেয়ার হয়।
