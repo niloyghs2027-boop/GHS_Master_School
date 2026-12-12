@@ -3812,7 +3812,7 @@ Object.assign(App, {
               <div><strong>মাতার নাম:</strong> ${this.esc(s.mother)}</div>
               <div><strong>শ্রেণী ও বিভাগ:</strong> <span class="font-bold text-indigo-900">${CLASS_LABELS_BN[s.cls]} (${GROUP_LABELS_BN[s.group]})</span></div>
               <div><strong>শ্রেণী রোল:</strong> <span class="font-extrabold bg-amber-200 text-slate-950 px-2 py-0.2 rounded">${s.roll}</span></div>
-              <div><strong>জন্ম তারিখ ও রক্ত:</strong> ${s.dob || '-'} ${s.blood ? `(${this.esc(s.blood)})` : ''}</div>
+              <div><strong>জন্ম তারিখ :</strong> ${s.dob || '-'} </div>
               <div><strong>মেধাক্রম (Merit):</strong> <span class="font-extrabold ${r.passed ? 'text-emerald-700' : 'text-rose-600'}">${r.passed ? `মেধাক্রম #${r.meritPos} (মোট ${totalStudentsInClass} জনে)` : 'অকৃতকার্য (Failed)'}</span></div>
             </div>
             <img src="${s.photo || ''}" class="w-[76px] h-[92px] object-cover border-2 border-blue-800 rounded-lg shadow-sm bg-white" />
