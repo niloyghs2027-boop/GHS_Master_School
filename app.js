@@ -3881,7 +3881,6 @@ Object.assign(App, {
               <img src="${qrVerifyUrl}" alt="QR" class="ms-qr" />
               <div class="text-[11px] text-slate-700 leading-snug">
                 <div class="font-extrabold text-blue-950 text-[12px]">ডিজিটাল ভেরিফিকেশন QR</div><div>স্ক্যান করে ফলাফল যাচাই করুন</div>
-                <div>প্রিন্ট: ${new Date().toLocaleDateString('bn-BD')}</div>
               </div>
             </div>
 
