@@ -3853,9 +3853,9 @@ Object.assign(App, {
               </div>
               <div class="grid grid-cols-4 gap-1 text-center">
                 <div class="bg-white border rounded p-1"><div class="text-slate-500 text-[9px]">কার্যদিবস</div><div class="font-extrabold text-xs">${att.working} দিন</div></div>
-                <div class="bg-white border rounded p-1"><div class="text-emerald-700 text-[9px]">উপস্থিত (P)</div><div class="font-extrabold text-xs text-emerald-700">${att.present} দিন</div></div>
-                <div class="bg-white border rounded p-1"><div class="text-rose-600 text-[9px]">অনুপস্থিত (A)</div><div class="font-extrabold text-xs text-rose-600">${att.absent} দিন</div></div>
-                <div class="bg-white border rounded p-1"><div class="text-amber-700 text-[9px]">ছুটি (L)</div><div class="font-extrabold text-xs text-amber-700">${att.leave} দিন</div></div>
+                <div class="bg-white border rounded p-1"><div class="text-emerald-700 text-[9px]">উপস্থিত (P)</div><div class="font-extrabold text-xs text-emerald-700"> দিন</div></div>
+                <div class="bg-white border rounded p-1"><div class="text-rose-600 text-[9px]">অনুপস্থিত (A)</div><div class="font-extrabold text-xs text-rose-600"> দিন</div></div>
+                <div class="bg-white border rounded p-1"><div class="text-amber-700 text-[9px]">N/N</div><div class="font-extrabold text-xs text-amber-700"></div></div>
               </div>
             </div>
 
