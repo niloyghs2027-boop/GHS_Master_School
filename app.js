@@ -3781,7 +3781,7 @@ Object.assign(App, {
               <p class="ms-school-addr">${this.esc(this.settings.address)} • স্থাপিত: ${this.esc(this.settings.estd)}</p>
 
               <div class="ms-title">
-                <div class="text-[11px] font-bold uppercase tracking-widest text-blue-100">ACADEMIC TRANSCRIPT — (${this.session})</div>
+                <div class="text-[18px] font-bold uppercase tracking-widest text-blue-100">ACADEMIC TRANSCRIPT — (${this.session})</div>
               </div>
             </div>
 
