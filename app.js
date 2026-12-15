@@ -3855,7 +3855,7 @@ Object.assign(App, {
                 <div class="bg-white border rounded p-1"><div class="text-slate-500 text-[9px]">কার্যদিবস</div><div class="font-extrabold text-xs">${att.working} দিন</div></div>
                 <div class="bg-white border rounded p-1"><div class="text-emerald-700 text-[9px]">উপস্থিত (P)</div><div class="font-extrabold text-xs text-emerald-700"> দিন</div></div>
                 <div class="bg-white border rounded p-1"><div class="text-rose-600 text-[9px]">অনুপস্থিত (A)</div><div class="font-extrabold text-xs text-rose-600"> দিন</div></div>
-                <div class="bg-white border rounded p-1"><div class="text-amber-700 text-[9px]">N/N</div><div class="font-extrabold text-xs text-amber-700"></div></div>
+                <div class="bg-white border rounded p-1"><div class="text-amber-700 text-[9px]">N/N</div><div class="font-extrabold text-xs text-amber-700"></div> </div>
               </div>
             </div>
 
@@ -3868,7 +3868,7 @@ Object.assign(App, {
                 <div class="bg-white border rounded p-1"><div class="text-slate-500 text-[9px]">সর্বোচ্চ</div><div class="font-extrabold text-xs text-indigo-700">${r.highestClassTotal}</div></div>
                 <div class="bg-white border rounded p-1"><div class="text-slate-500 text-[9px]">${isNineTen ? '৪র্থ বোনাস' : 'শতকরা হার'}</div><div class="font-extrabold text-xs text-amber-700">${isNineTen ? `+${r.optionalBonus.toFixed(2)}` : `${r.percentage}%`}</div></div>
                 <div class="bg-white border rounded p-1"><div class="text-blue-800 text-[9px]">GPA</div><div class="font-extrabold text-xs text-blue-800">${r.gpa.toFixed(2)}</div></div>
-                <div class="bg-white border rounded p-1"><div class="text-emerald-800 text-[9px]">মেধাক্রম</div><div class="font-extrabold text-xs text-emerald-800">${r.passed ? `#${r.meritPos}` : 'N/A'}</div></div>
+                <div class="bg-white border rounded p-1"><div class="text-emerald-800 text-[9px]">মেধাক্রম</div><div class="font-extrabold text-xs text-emerald-800"> </div></div>
               </div>
             </div>
           </div>
