@@ -3872,7 +3872,7 @@ Object.assign(App, {
           </div>
 
           <div class="flex items-center justify-between bg-amber-50/70 border border-amber-300 rounded-lg px-3 py-1 text-[10px]">
-            <div><strong>শিক্ষকের মন্তব্য:</strong> <span class="font-extrabold text-blue-950 ml-1">${remarkBn}</span></div>
+            
             <div>${barcodeSvg}</div>
           </div>
 
