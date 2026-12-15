@@ -101,7 +101,7 @@ class LocalDB {
  * বাংলা ১ম পত্র (101) ও ২য় পত্র (102) এবং ইংরেজি ১ম পত্র (107) ও ২য় পত্র (108) আলাদা করা হয়েছে।
  */
 const DEFAULT_NCTB_SUBJECTS = [
-  // ==================== ৬ষ্ঠ থেকে ৮ম শ্রেণী (সাধারণ বিভাগ - ৪র্থ বিষয় নেই) ====================
+  // ==================== ৬ষ্ঠ থেকে ৮ম শ্রেণি (সাধারণ বিভাগ - ৪র্থ বিষয় নেই) ====================
   { id: '68_101', code: '101', name: 'বাংলা ১ম পত্র', classes: ['6','7','8'], group: 'General', cq: 70, mcq: 30, prac: 0, pairGroup: 'BANGLA', isOptionalAllowed: false },
   { id: '68_102', code: '102', name: 'বাংলা ২য় পত্র', classes: ['6','7','8'], group: 'General', cq: 35, mcq: 15, prac: 0, pairGroup: 'BANGLA', isOptionalAllowed: false },
   { id: '68_107', code: '107', name: 'ইংরেজি ১ম পত্র (English 1st)', classes: ['6','7','8'], group: 'General', cq: 100, mcq: 0, prac: 0, pairGroup: 'ENGLISH', isOptionalAllowed: false },
@@ -112,7 +112,7 @@ const DEFAULT_NCTB_SUBJECTS = [
   { id: '68_111', code: '111', name: 'ধর্ম ও নৈতিক শিক্ষা', classes: ['6','7','8'], group: 'General', cq: 70, mcq: 30, prac: 0, isOptionalAllowed: false },
   { id: '68_154', code: '154', name: 'তথ্য ও যোগাযোগ প্রযুক্তি (ICT)', classes: ['6','7','8'], group: 'General', cq: 30, mcq: 20, prac: 0, isOptionalAllowed: false },
 
-  // ==================== ৯ম ও ১০ম শ্রেণী — সকল বিভাগের আবশ্যিক বিষয় ====================
+  // ==================== ৯ম ও ১০ম শ্রেণি — সকল বিভাগের আবশ্যিক বিষয় ====================
   { id: '910_101', code: '101', name: 'বাংলা ১ম পত্র', classes: ['9','10'], group: 'ALL', cq: 70, mcq: 30, prac: 0, pairGroup: 'BANGLA', isOptionalAllowed: false },
   { id: '910_102', code: '102', name: 'বাংলা ২য় পত্র', classes: ['9','10'], group: 'ALL', cq: 70, mcq: 30, prac: 0, pairGroup: 'BANGLA', isOptionalAllowed: false },
   { id: '910_107', code: '107', name: 'ইংরেজি ১ম পত্র (English 1st)', classes: ['9','10'], group: 'ALL', cq: 100, mcq: 0, prac: 0, pairGroup: 'ENGLISH', isOptionalAllowed: false },
@@ -121,7 +121,7 @@ const DEFAULT_NCTB_SUBJECTS = [
   { id: '910_111', code: '111', name: 'ধর্ম ও নৈতিক শিক্ষা', classes: ['9','10'], group: 'ALL', cq: 70, mcq: 30, prac: 0, isOptionalAllowed: false },
   { id: '910_154', code: '154', name: 'তথ্য ও যোগাযোগ প্রযুক্তি (ICT)', classes: ['9','10'], group: 'ALL', cq: 0, mcq: 25, prac: 25, isOptionalAllowed: false },
 
-  // ==================== ৯ম ও ১০ম শ্রেণী — বিজ্ঞান বিভাগ (Science) ====================
+  // ==================== ৯ম ও ১০ম শ্রেণি — বিজ্ঞান বিভাগ (Science) ====================
   { id: '910_136', code: '136', name: 'পদার্থবিজ্ঞান (Physics)', classes: ['9','10'], group: 'Science', cq: 50, mcq: 25, prac: 25, isOptionalAllowed: false },
   { id: '910_137', code: '137', name: 'রসায়ন (Chemistry)', classes: ['9','10'], group: 'Science', cq: 50, mcq: 25, prac: 25, isOptionalAllowed: false },
   { id: '910_150_S', code: '150', name: 'বাংলাদেশ ও বিশ্বপরিচয়', classes: ['9','10'], group: 'Science', cq: 70, mcq: 30, prac: 0, isOptionalAllowed: false },
@@ -130,7 +130,7 @@ const DEFAULT_NCTB_SUBJECTS = [
   { id: '910_126', code: '126', name: 'উচ্চতর গণিত (Higher Math)', classes: ['9','10'], group: 'Science', cq: 50, mcq: 25, prac: 25, isOptionalAllowed: true, scienceElective: true },
   { id: '910_134_S', code: '134', name: 'কৃষিশিক্ষা (Agriculture)', classes: ['9','10'], group: 'Science', cq: 50, mcq: 25, prac: 25, isOptionalAllowed: true, onlyOptionalInGroup: true },
 
-  // ==================== ৯ম ও ১০ম শ্রেণী — মানবিক বিভাগ (Humanities) ====================
+  // ==================== ৯ম ও ১০ম শ্রেণি — মানবিক বিভাগ (Humanities) ====================
   { id: '910_153', code: '153', name: 'বাংলাদেশের ইতিহাস ও বিশ্বসভ্যতা', classes: ['9','10'], group: 'Humanities', cq: 70, mcq: 30, prac: 0, isOptionalAllowed: false },
   { id: '910_110', code: '110', name: 'ভূগোল ও পরিবেশ', classes: ['9','10'], group: 'Humanities', cq: 70, mcq: 30, prac: 0, isOptionalAllowed: false },
   { id: '910_140', code: '140', name: 'পৌরনীতি ও নাগরিকতা', classes: ['9','10'], group: 'Humanities', cq: 70, mcq: 30, prac: 0, isOptionalAllowed: false },
@@ -139,7 +139,7 @@ const DEFAULT_NCTB_SUBJECTS = [
   { id: '910_134_H', code: '134', name: 'কৃষিশিক্ষা (৪র্থ বিষয়)', classes: ['9','10'], group: 'Humanities', cq: 50, mcq: 25, prac: 25, isOptionalAllowed: true, onlyOptionalInGroup: true },
   { id: '910_141_H', code: '141', name: 'অর্থনীতি (৪র্থ বিষয়)', classes: ['9','10'], group: 'Humanities', cq: 70, mcq: 30, prac: 0, isOptionalAllowed: true, onlyOptionalInGroup: true },
 
-  // ==================== ৯ম ও ১০ম শ্রেণী — ব্যবসায় শিক্ষা বিভাগ (Business Studies) ====================
+  // ==================== ৯ম ও ১০ম শ্রেণি — ব্যবসায় শিক্ষা বিভাগ (Business Studies) ====================
   { id: '910_146', code: '146', name: 'হিসাববিজ্ঞান (Accounting)', classes: ['9','10'], group: 'Business Studies', cq: 70, mcq: 30, prac: 0, isOptionalAllowed: false },
   { id: '910_152', code: '152', name: 'ফিন্যান্স ও ব্যাংকিং', classes: ['9','10'], group: 'Business Studies', cq: 70, mcq: 30, prac: 0, isOptionalAllowed: false },
   { id: '910_143', code: '143', name: 'ব্যবসায় উদ্যোগ', classes: ['9','10'], group: 'Business Studies', cq: 70, mcq: 30, prac: 0, isOptionalAllowed: false },
@@ -178,7 +178,7 @@ const BLOCK_RULES = {
   }
 };
 
-const CLASS_LABELS_BN = { '6': '৬ষ্ঠ শ্রেণী', '7': '৭ম শ্রেণী', '8': '৮ম শ্রেণী', '9': '৯ম শ্রেণী', '10': '১০ম শ্রেণী' };
+const CLASS_LABELS_BN = { '6': '৬ষ্ঠ শ্রেণি', '7': '৭ম শ্রেণি', '8': '৮ম শ্রেণি', '9': '৯ম শ্রেণি', '10': '১০ম শ্রেণি' };
 const GROUP_LABELS_BN = { 'General': 'সাধারণ', 'Science': 'বিজ্ঞান', 'Humanities': 'মানবিক', 'Business Studies': 'ব্যবসায় শিক্ষা', 'ALL': 'সকল বিভাগ' };
 const EXAM_LABELS_BN = {
   'Half-Yearly': 'অর্ধবার্ষিক পরীক্ষা',
@@ -232,7 +232,7 @@ const App = {
       ageDateEl.value = new Date().toISOString().slice(0, 10);
     }
 
-    // সকল ট্যাবের শ্রেণী -> বিভাগ ফিল্টার ইনিশিয়ালাইজ করা
+    // সকল ট্যাবের শ্রেণি -> বিভাগ ফিল্টার ইনিশিয়ালাইজ করা
     this.onStudentClassChange();
     this.syncSmartGroupFilter('filter-stu-class', 'filter-stu-group', true);
     this.syncSmartGroupFilter('id-class', 'id-group', true);
@@ -290,7 +290,7 @@ const App = {
   },
 
   /**
-   * ফিক্সড ফাংশন: নির্দিষ্ট শ্রেণী ও বিভাগের জন্য প্রযোজ্য সকল বিষয়ের তালিকা রিটার্ন করে
+   * ফিক্সড ফাংশন: নির্দিষ্ট শ্রেণি ও বিভাগের জন্য প্রযোজ্য সকল বিষয়ের তালিকা রিটার্ন করে
    * (এই ফাংশনটি আগের ফাইলে মিসিং থাকায় পুরো অ্যাপ ক্র্যাশ করছিল)
    */
   /* (এই ফাংশনটি প্রোডাক্ট কি দিয়ে এনক্রিপ্টেড — secure-login.js চালুর সময় বসে) */
@@ -945,10 +945,10 @@ const App = {
     const recordId = editRecordId || `${this.session}_${uid}`;
     const existing = this.students.find(s => s.recordId === recordId);
 
-    // একই শ্রেণী ও বিভাগে একই রোল থাকলে সতর্ক করা
+    // একই শ্রেণি ও বিভাগে একই রোল থাকলে সতর্ক করা
     const dupRoll = this.students.find(s => s.session === this.session && s.cls === cls && s.group === group &&
       Number(s.roll) === roll && s.recordId !== recordId);
-    if (dupRoll && !(await this.confirmBox(`এই শ্রেণী ও বিভাগে রোল ${roll} আগে থেকেই "${dupRoll.nameBn}" (ID: ${dupRoll.uid})-এর আছে। তবুও সংরক্ষণ করতে চান?`, { title: 'রোল নম্বর আগে থেকেই আছে', icon: '⚠️', confirmText: 'তবুও সংরক্ষণ করুন' }))) return;
+    if (dupRoll && !(await this.confirmBox(`এই শ্রেণি ও বিভাগে রোল ${roll} আগে থেকেই "${dupRoll.nameBn}" (ID: ${dupRoll.uid})-এর আছে। তবুও সংরক্ষণ করতে চান?`, { title: 'রোল নম্বর আগে থেকেই আছে', icon: '⚠️', confirmText: 'তবুও সংরক্ষণ করুন' }))) return;
 
     const isNineTen = ['9','10'].includes(cls);
     const optionalSubject = isNineTen ? document.getElementById('stu-optional').value : '';
@@ -1176,7 +1176,7 @@ const App = {
     if (box) box.closest('.modern-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   },
 
-  /* ==== মডিউল ২: ফিল্টার করা শিক্ষার্থী তালিকা A4 প্রিন্ট (শ্রেণী অনুযায়ী আলাদা পেজ) ==== */
+  /* ==== মডিউল ২: ফিল্টার করা শিক্ষার্থী তালিকা A4 প্রিন্ট (শ্রেণি অনুযায়ী আলাদা পেজ) ==== */
   printStudentList() {
     const cls = document.getElementById('filter-stu-class')?.value || 'ALL';
     const grp = document.getElementById('filter-stu-group')?.value || 'ALL';
@@ -1401,7 +1401,7 @@ Object.assign(App, {
     if (!previewBox) return;
 
     if (!list.length) {
-      previewBox.innerHTML = `<p class="text-center text-slate-400 text-sm py-10">নির্বাচিত শ্রেণী ও বিভাগে কোনো শিক্ষার্থী পাওয়া যায়নি।</p>`;
+      previewBox.innerHTML = `<p class="text-center text-slate-400 text-sm py-10">নির্বাচিত শ্রেণি ও বিভাগে কোনো শিক্ষার্থী পাওয়া যায়নি।</p>`;
       if (triggerPrint) this.toast('প্রিন্ট করার মতো কোনো শিক্ষার্থী পাওয়া যায়নি!', 'error');
       return;
     }
@@ -1440,7 +1440,7 @@ Object.assign(App, {
                 <div class="idc-en">${esc(s.nameEn)}</div>
               </div>
               <div class="idc-uid">ID: ${esc(s.uid)}</div>
-              <div class="idc-row"><b>শ্রেণী:</b> ${CLASS_LABELS_BN[s.cls]} &nbsp;|&nbsp; <b>রোল:</b> <span class="idc-roll">${esc(s.roll)}</span></div>
+              <div class="idc-row"><b>শ্রেণি:</b> ${CLASS_LABELS_BN[s.cls]} &nbsp;|&nbsp; <b>রোল:</b> <span class="idc-roll">${esc(s.roll)}</span></div>
               <div class="idc-row"><b>বিভাগ:</b> ${GROUP_LABELS_BN[s.group] || esc(s.group)}</div>
               <div class="idc-row"><b>পিতা:</b> ${esc(s.father)}</div>
               <div class="idc-row idc-mob">📞 ${esc(s.mobile)}</div>
@@ -1493,7 +1493,7 @@ Object.assign(App, {
     if (!container) return;
 
     if (!list.length) {
-      container.innerHTML = `<p class="text-center py-6 text-slate-400 text-sm">এই শ্রেণী ও বিভাগে কোনো শিক্ষার্থী নেই।</p>`;
+      container.innerHTML = `<p class="text-center py-6 text-slate-400 text-sm">এই শ্রেণি ও বিভাগে কোনো শিক্ষার্থী নেই।</p>`;
       return;
     }
 
@@ -1560,7 +1560,7 @@ Object.assign(App, {
             <th>রোল</th>
             <th>শিক্ষার্থীর নাম</th>
             ${daysHeader}
-            <th>কার্যদিবস</th>
+            <th>শিখন দিন</th>
             <th>উপস্থিতি (P)</th>
           </tr>
         </thead>
@@ -1715,7 +1715,7 @@ Object.assign(App, {
 
     const list = this.getFilteredStudents(cls, grp);
     if (!list.length) {
-      this.toast('এই শ্রেণীতে কোনো শিক্ষার্থী পাওয়া যায়নি!', 'error');
+      this.toast('এই শ্রেণিতে কোনো শিক্ষার্থী পাওয়া যায়নি!', 'error');
       return;
     }
 
@@ -1750,8 +1750,8 @@ Object.assign(App, {
             <div class="adm-grid">
               <div style="grid-column:1/-1"><b>শিক্ষার্থীর নাম:</b> <span class="adm-name">${esc(s.nameBn)}</span></div>
               <div><b>ইউনিক আইডি:</b> <span class="adm-uid">${esc(s.uid)}</span></div>
-              <div><b>শ্রেণী রোল:</b> <span class="adm-roll">${esc(s.roll)}</span></div>
-              <div><b>শ্রেণী:</b> ${CLASS_LABELS_BN[s.cls]}</div>
+              <div><b>শ্রেণি রোল:</b> <span class="adm-roll">${esc(s.roll)}</span></div>
+              <div><b>শ্রেণি:</b> ${CLASS_LABELS_BN[s.cls]}</div>
               <div><b>বিভাগ:</b> ${GROUP_LABELS_BN[s.group] || esc(s.group)}</div>
               ${fourth}
               <div><b>পিতা:</b> ${esc(s.father)}</div>
@@ -1803,7 +1803,7 @@ Object.assign(App, {
 
     const list = this.getFilteredStudents(cls, grp);
     if (!list.length) {
-      this.toast('এই শ্রেণীতে কোনো শিক্ষার্থী পাওয়া যায়নি!', 'error');
+      this.toast('এই শ্রেণিতে কোনো শিক্ষার্থী পাওয়া যায়নি!', 'error');
       return;
     }
 
@@ -1828,7 +1828,7 @@ Object.assign(App, {
           <img src="${s.photo || ''}" alt="" />
           <div class="seat-info">
             <div class="nm">${esc(s.nameBn)}</div>
-            <div class="trunc"><b>শ্রেণী:</b> ${CLASS_LABELS_BN[s.cls]}</div>
+            <div class="trunc"><b>শ্রেণি:</b> ${CLASS_LABELS_BN[s.cls]}</div>
             <div class="trunc"><b>বিভাগ:</b> ${GROUP_LABELS_BN[s.group] || esc(s.group)}</div>
             <div class="uid">ID: ${esc(s.uid)}</div>
           </div>
@@ -1970,7 +1970,7 @@ Object.assign(App, {
   },
 
   /**
-   * ফিক্সড: ফাঁকা নম্বর সংগ্রহ শিটে ৯ম-১০ম শ্রেণীর শিক্ষার্থীদের ৪র্থ বিষয়ের অটো ব্যাজ যুক্ত করা হয়েছে
+   * ফিক্সড: ফাঁকা নম্বর সংগ্রহ শিটে ৯ম-১০ম শ্রেণির শিক্ষার্থীদের ৪র্থ বিষয়ের অটো ব্যাজ যুক্ত করা হয়েছে
    */
   renderBlankTeacherSheet() {
     const exam = document.getElementById('mk-exam')?.value || 'Half-Yearly';
@@ -2286,7 +2286,7 @@ Object.assign(App, {
     this._markDirty = false;    // গ্রিড এখন সেভ-করা ডাটা থেকে আঁকা হচ্ছে — না-সেভ নম্বর নেই
 
     if (!stu) {
-      box.innerHTML = `<p class="text-center py-4 text-slate-400 text-sm">এই শ্রেণীতে কোনো শিক্ষার্থী পাওয়া যায়নি।</p>`;
+      box.innerHTML = `<p class="text-center py-4 text-slate-400 text-sm">এই শ্রেণিতে কোনো শিক্ষার্থী পাওয়া যায়নি।</p>`;
       return;
     }
 
@@ -2414,7 +2414,7 @@ Object.assign(App, {
     return String(a.code).localeCompare(String(b.code));
   },
 
-  /** সব ব্লক: একই pairGroup + একই শ্রেণী-পরিসরের বিষয়গুলো একটি ব্লক */
+  /** সব ব্লক: একই pairGroup + একই শ্রেণি-পরিসরের বিষয়গুলো একটি ব্লক */
   getBlocks() {
     const map = new Map();
     this.subjects.forEach(s => {
@@ -2457,7 +2457,7 @@ Object.assign(App, {
     return `${name} (${names}) একটি সমন্বিত বিষয়: মোট ${full}-এ কমপক্ষে ${lim(full)} (৩৩%) পেলে পাস। এক বিষয়ে কম হলেও অন্যটি দিয়ে পূরণ হলে চলবে।`;
   },
 
-  /** ব্লকের কোনো বিষয় কোনো একটি শিক্ষার্থী-প্রসঙ্গে (শ্রেণী-পরিসর + বিভাগ) প্রযোজ্য কি */
+  /** ব্লকের কোনো বিষয় কোনো একটি শিক্ষার্থী-প্রসঙ্গে (শ্রেণি-পরিসর + বিভাগ) প্রযোজ্য কি */
   _blockContexts(members) {
     const classes = members[0].classes || [];
     const ctxGroups = classes.some(c => ['6', '7', '8'].includes(String(c))) ? ['General'] : ['Science', 'Humanities', 'Business Studies'];
@@ -2521,7 +2521,7 @@ Object.assign(App, {
           <tr>
             <th>কোড</th>
             <th>বিষয়ের নাম</th>
-            <th>শ্রেণীসমূহ</th>
+            <th>শ্রেণিসমূহ</th>
             <th>বিভাগ / ব্লক</th>
             <th>লিখিত (পাস)</th>
             <th>MCQ (পাস)</th>
@@ -2563,7 +2563,7 @@ Object.assign(App, {
     this.onPolicyUiChange();
   },
 
-  /** কোনো বিষয়ের (শ্রেণী ও বিভাগ অনুযায়ী) সংরক্ষিত নম্বর এন্ট্রিগুলো */
+  /** কোনো বিষয়ের (শ্রেণি ও বিভাগ অনুযায়ী) সংরক্ষিত নম্বর এন্ট্রিগুলো */
   _marksAffectedBy(sub) {
     const classes = (sub.classes || []).map(String);
     return this.marks.filter(m => {
@@ -2643,7 +2643,7 @@ Object.assign(App, {
     const F = this._blkForm;
     const full = s => this._n(s.cq) + this._n(s.mcq) + this._n(s.prac);
     const ruleOpts = sel => Object.keys(BLOCK_RULES).map(k => `<option value="${k}" ${k === sel ? 'selected' : ''}>${BLOCK_RULES[k].label}</option>`).join('');
-    const rangeLabel = key => key === '9-10' ? '৯ম - ১০ম শ্রেণী' : key === '6-7-8' ? '৬ষ্ঠ - ৮ম শ্রেণী' : key;
+    const rangeLabel = key => key === '9-10' ? '৯ম - ১০ম শ্রেণি' : key === '6-7-8' ? '৬ষ্ঠ - ৮ম শ্রেণি' : key;
     const eligible = key => this.subjects
       .filter(s => !s.pairGroup && !s.isOptionalAllowed && this._clsKey(s) === key)
       .sort((a, b) => this._codeCmp(a, b));
@@ -2658,7 +2658,7 @@ Object.assign(App, {
         <span class="font-mono font-bold">${esc(s.code)}</span>
         <span class="font-semibold flex-1">${esc(s.name)}</span>
         <span class="text-slate-500">${full(s)} • ${GROUP_LABELS_BN[s.group] || esc(s.group)}</span>
-      </label>`).join('') || '<p class="text-xs text-slate-400 col-span-full">এই শ্রেণী-পরিসরে ব্লকে যুক্ত করার মতো স্বাধীন বিষয় নেই।</p>';
+      </label>`).join('') || '<p class="text-xs text-slate-400 col-span-full">এই শ্রেণি-পরিসরে ব্লকে যুক্ত করার মতো স্বাধীন বিষয় নেই।</p>';
 
     const blocks = this.getBlocks();
     const cards = blocks.map(b => {
@@ -2708,8 +2708,8 @@ Object.assign(App, {
           <div class="font-bold text-xs text-blue-900 dark:text-blue-300">➕ নতুন ব্লক তৈরি করুন</div>
           <div class="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs items-end">
             <select id="blk-new-range" onchange="App.onBlockFormChange('range', this.value)" class="modern-input font-bold">
-              <option value="6-7-8" ${F.range === '6-7-8' ? 'selected' : ''}>৬ষ্ঠ - ৮ম শ্রেণী</option>
-              <option value="9-10" ${F.range === '9-10' ? 'selected' : ''}>৯ম - ১০ম শ্রেণী</option>
+              <option value="6-7-8" ${F.range === '6-7-8' ? 'selected' : ''}>৬ষ্ঠ - ৮ম শ্রেণি</option>
+              <option value="9-10" ${F.range === '9-10' ? 'selected' : ''}>৯ম - ১০ম শ্রেণি</option>
             </select>
             <input type="text" id="blk-new-name" value="${esc(F.name)}" maxlength="40" oninput="App.onBlockFormChange('name', this.value)" placeholder="ব্লকের নাম (যেমন: পদার্থ + রসায়ন)" class="modern-input font-bold" />
             <select id="blk-new-rule" onchange="App.onBlockFormChange('rule', this.value)" class="modern-input font-bold">${ruleOpts(F.rule)}</select>
@@ -2845,10 +2845,10 @@ Object.assign(App, {
 
     if (!code || !name) return this.toast('বিষয় কোড ও নাম দিন।', 'error');
     if (cq + mcq + prac <= 0) return this.toast('অন্তত একটি অংশে পূর্ণমান ০-এর বেশি দিতে হবে।', 'error');
-    // একই শ্রেণী ও বিভাগে একই কোড দুইবার হলে নম্বর একে অপরের উপর লেখা হয়ে যেত
+    // একই শ্রেণি ও বিভাগে একই কোড দুইবার হলে নম্বর একে অপরের উপর লেখা হয়ে যেত
     const clash = this.subjects.find(x => String(x.code) === code && x.classes.some(c => classes.includes(c)) &&
       (x.group === group || x.group === 'ALL' || group === 'ALL'));
-    if (clash) return this.toast(`কোড ${code} এই শ্রেণী/বিভাগে আগে থেকেই আছে ("${clash.name}")। অন্য একটি কোড দিন।`, 'error');
+    if (clash) return this.toast(`কোড ${code} এই শ্রেণি/বিভাগে আগে থেকেই আছে ("${clash.name}")। অন্য একটি কোড দিন।`, 'error');
 
     // পুরোনো স্বয়ংক্রিয় নিয়ম: ১০১/১০২ = বাংলা, ১০৭/১০৮ = ইংরেজি জোড়া। আগে থেকে ওই ব্লক থাকলে তার নাম/নিয়ম মেনে যুক্ত হয়
     const legacyPg = ['101', '102'].includes(code) ? 'BANGLA' : ['107', '108'].includes(code) ? 'ENGLISH' : undefined;
@@ -2922,7 +2922,7 @@ Object.assign(App, {
       this.subjects = subjects; this.students = [stu]; this.marks = marks;
       return this.computeClassResults('6', 'General', 'Half-Yearly').results[0];
     };
-    // ফিক্সচার = আসল ডিফল্ট ৬ষ্ঠ শ্রেণীর বিষয় (বাংলা, ইংরেজি, গণিত ১০৯, বিজ্ঞান ১২৭, ধর্ম ১১১, বাংলাদেশ ১৫০, ICT ১৫৪); কিছু বিষয় ব্লকে বসানো হয়
+    // ফিক্সচার = আসল ডিফল্ট ৬ষ্ঠ শ্রেণির বিষয় (বাংলা, ইংরেজি, গণিত ১০৯, বিজ্ঞান ১২৭, ধর্ম ১১১, বাংলাদেশ ১৫০, ICT ১৫৪); কিছু বিষয় ব্লকে বসানো হয়
     const withBlock = (codes, rule) => cloneDefaultSubjects().map(x =>
       (x.classes.includes('6') && x.group === 'General' && codes.includes(x.code)) ? { ...x, pairGroup: 'BLK_T', blockName: 'টেস্ট', passRule: rule } : x);
     const marks = (pct, over = {}) => cloneDefaultSubjects().filter(x => x.classes.includes('6') && x.group === 'General')
@@ -2971,7 +2971,7 @@ Object.assign(App, {
       r = run(BASE, marks(0.85, { 107: [20, 0, 0], 108: [29, 0, 0] }));
       ok('ডিফল্ট ইংরেজি: মোট ৩৩%-এর নিচে ফেল', r && !r.passed, r && `passed=${r.passed}`);
       r = run(BASE, marks(0.85));
-      ok('ডিফল্ট ৬ষ্ঠ শ্রেণী: সব ৮৫% → GPA 5.00, ৭টি ইউনিট', r && r.passed && r.gpa === 5 && r.compulsoryCount === 7, r && `gpa=${r.gpa}, units=${r.compulsoryCount}`);
+      ok('ডিফল্ট ৬ষ্ঠ শ্রেণি: সব ৮৫% → GPA 5.00, ৭টি ইউনিট', r && r.passed && r.gpa === 5 && r.compulsoryCount === 7, r && `gpa=${r.gpa}, units=${r.compulsoryCount}`);
     } catch (err) {
       ok('স্বয়ং-পরীক্ষা চলাকালীন কোনো ত্রুটি হয়নি', false, err && err.message);
     } finally {
@@ -3086,7 +3086,7 @@ Object.assign(App, {
   },
 
   /**
-   * ৯ম-১০ম শ্রেণীর শিক্ষার্থীর ৪র্থ (ঐচ্ছিক) বিষয়ের কোড।
+   * ৯ম-১০ম শ্রেণির শিক্ষার্থীর ৪র্থ (ঐচ্ছিক) বিষয়ের কোড।
    * getEffectiveSubjectsForStudent()-এর সাথে হুবহু মিল রাখা হয়েছে:
    * মানবিক/ব্যবসায় শিক্ষায় কোড ফাঁকা থাকলে ডিফল্ট 134 ধরা হয় (আগে এটি আবশ্যিক বিষয় হিসেবে ভুলভাবে গণনা হতো)।
    */
@@ -3429,7 +3429,7 @@ Object.assign(App, {
     if (!container) return;
 
     if (!results.length) {
-      container.innerHTML = `<p class="text-center py-8 text-slate-400 text-sm">এই শ্রেণী ও বিভাগে কোনো শিক্ষার্থী বা ফলাফল পাওয়া যায়নি।</p>`;
+      container.innerHTML = `<p class="text-center py-8 text-slate-400 text-sm">এই শ্রেণি ও বিভাগে কোনো শিক্ষার্থী বা ফলাফল পাওয়া যায়নি।</p>`;
       return;
     }
 
@@ -3570,7 +3570,7 @@ Object.assign(App, {
     const exam = overrideExam || (currentResMode === 'Combined' ? 'Annual' : currentResMode);
 
     document.getElementById('qmm-title').textContent = `নম্বরের দ্রুত পরিবর্তন (Quick Edit) — ${stu.nameBn} (রোল: ${stu.roll})`;
-    document.getElementById('qmm-subtitle').textContent = `ইউনিক আইডি: ${stu.uid} | শ্রেণী: ${CLASS_LABELS_BN[stu.cls]} (${GROUP_LABELS_BN[stu.group]})`;
+    document.getElementById('qmm-subtitle').textContent = `ইউনিক আইডি: ${stu.uid} | শ্রেণি: ${CLASS_LABELS_BN[stu.cls]} (${GROUP_LABELS_BN[stu.group]})`;
 
     const subs = this.getEffectiveSubjectsForStudent(stu);
 
@@ -3810,8 +3810,8 @@ Object.assign(App, {
               <div><strong>ইউনিক আইডি:</strong> <span class="font-mono font-extrabold text-blue-700">${s.uid}</span></div>
               <div><strong>পিতার নাম:</strong> ${this.esc(s.father)}</div>
               <div><strong>মাতার নাম:</strong> ${this.esc(s.mother)}</div>
-              <div><strong>শ্রেণী ও বিভাগ:</strong> <span class="font-bold text-indigo-900">${CLASS_LABELS_BN[s.cls]} (${GROUP_LABELS_BN[s.group]})</span></div>
-              <div><strong>শ্রেণী রোল:</strong> <span class="font-extrabold bg-amber-200 text-slate-950 px-2 py-0.2 rounded">${s.roll}</span></div>
+              <div><strong>শ্রেণি ও বিভাগ:</strong> <span class="font-bold text-indigo-900">${CLASS_LABELS_BN[s.cls]} (${GROUP_LABELS_BN[s.group]})</span></div>
+              <div><strong>শ্রেণি রোল:</strong> <span class="font-extrabold bg-amber-200 text-slate-950 px-2 py-0.2 rounded">${s.roll}</span></div>
               <div><strong>জন্ম তারিখ :</strong> ${s.dob || '-'} </div>
               <div><strong>মেধাক্রম (Merit):</div>
             </div>
@@ -3852,10 +3852,10 @@ Object.assign(App, {
                 <span class="bg-emerald-600 text-white px-2 py-0.2 rounded-full text-[9.5px]"> </span>
               </div>
               <div class="grid grid-cols-4 gap-1 text-center">
-                <div class="bg-white border rounded p-1"><div class="text-slate-500 text-[9px]">কার্যদিবস</div><div class="font-extrabold text-xs">${att.working} </div></div>
+                <div class="bg-white border rounded p-1"><div class="text-slate-500 text-[9px]">শিখন দিন</div><div class="font-extrabold text-xs">${att.working} </div></div>
                 <div class="bg-white border rounded p-1"><div class="text-emerald-700 text-[9px]">উপস্থিত (P)</div><div class="font-extrabold text-xs text-emerald-700"> </div></div>
                 <div class="bg-white border rounded p-1"><div class="text-rose-600 text-[9px]">অনুপস্থিত (A)</div><div class="font-extrabold text-xs text-rose-600"> </div></div>
-                <div class="bg-white border rounded p-1"><div class="text-amber-700 text-[9px]">N/N</div><div class="font-extrabold text-xs text-amber-700"></div> </div>
+                <div class="bg-white border rounded p-1"><div class="text-amber-700 text-[9px]"> </div><div class="font-extrabold text-xs text-amber-700"></div> </div>
               </div>
             </div>
 
@@ -3866,7 +3866,7 @@ Object.assign(App, {
               </div>
               <div class="grid grid-cols-4 gap-1 text-center">
                 <div class="bg-white border rounded p-1"><div class="text-slate-500 text-[9px]">সর্বোচ্চ</div><div class="font-extrabold text-xs text-indigo-700">${r.highestClassTotal}</div></div>
-                <div class="bg-white border rounded p-1"><div class="text-slate-500 text-[9px]">${isNineTen ? '৪র্থ বোনাস' : 'শতকরা হার'}</div><div class="font-extrabold text-xs text-amber-700">${isNineTen ? `+${r.optionalBonus.toFixed(2)}` : `${r.percentage}%`}</div></div>
+                <div class="bg-white border rounded p-1"><div class="text-slate-500 text-[9px]">${isNineTen ? '৪র্থ বিষয়' : 'শতকরা হার'}</div><div class="font-extrabold text-xs text-amber-700">${isNineTen ? `+${r.optionalBonus.toFixed(2)}` : `${r.percentage}%`}</div></div>
                 <div class="bg-white border rounded p-1"><div class="text-blue-800 text-[9px]">GPA</div><div class="font-extrabold text-xs text-blue-800">${r.gpa.toFixed(2)}</div></div>
                 </div>
             </div>
@@ -3887,7 +3887,7 @@ Object.assign(App, {
             </div>
 
             <div class="text-center"><div class="h-10"></div><div class="border-t border-blue-900 px-3 pt-0.5 font-bold">অভিভাবক</div></div>
-            <div class="text-center"><div class="h-10"></div><div class="border-t border-blue-900 px-3 pt-0.5 font-bold">শ্রেণী শিক্ষক</div></div>
+            <div class="text-center"><div class="h-10"></div><div class="border-t border-blue-900 px-3 pt-0.5 font-bold">শ্রেণি শিক্ষক</div></div>
             <div class="text-center">
               ${this.settings.ecSig ? `<img src="${this.settings.ecSig}" class="h-10 mx-auto object-contain" />` : `<div class="h-10"></div>`}
               <div class="border-t border-blue-900 px-3 pt-0.5 font-bold">পরীক্ষা নিয়ন্ত্রক</div>
@@ -3926,7 +3926,7 @@ Object.assign(App, {
   },
 
   /**
-   * ৯ম–১০ম শ্রেণীর (অর্ধবার্ষিক/বার্ষিক) মার্কশিট: বিষয় বেশি হলে কনটেন্ট A4 পেজের চেয়ে লম্বা হয়ে নিচের অংশ
+   * ৯ম–১০ম শ্রেণির (অর্ধবার্ষিক/বার্ষিক) মার্কশিট: বিষয় বেশি হলে কনটেন্ট A4 পেজের চেয়ে লম্বা হয়ে নিচের অংশ
    * (QR, স্বাক্ষর) কেটে যেত। এখানে মেপে দেখা হয়; লম্বা হলে প্রথমে সারির ফাঁক কমানো হয়, তারপরও না হলে
    * কনটেন্ট সামান্য ছোট (zoom) করে পুরো পেজে বসানো হয়। যেখানে আগে থেকেই ঠিক ছিল সেখানে কিছুই বদলায় না।
    */
@@ -3950,13 +3950,13 @@ Object.assign(App, {
     } catch (e) { console.warn('marksheet fit', e); }
   },
 
-  /* ---------- যেকোনো শ্রেণীর শিক্ষার্থী নাম/আইডি/রোল দিয়ে খুঁজে নম্বর এডিট ---------- */
+  /* ---------- যেকোনো শ্রেণির শিক্ষার্থী নাম/আইডি/রোল দিয়ে খুঁজে নম্বর এডিট ---------- */
   searchStudentForMarks() {
     const box = document.getElementById('res-search-results');
     if (!box) return;
     const q = (document.getElementById('res-search')?.value || '').trim().toLowerCase();
     if (!q) {
-      box.innerHTML = `<div class="text-xs text-slate-400 py-2">নাম, আইডি বা রোল লিখুন — যেকোনো শ্রেণীর (৬ষ্ঠ–১০ম) শিক্ষার্থী পাওয়া যাবে।</div>`;
+      box.innerHTML = `<div class="text-xs text-slate-400 py-2">নাম, আইডি বা রোল লিখুন — যেকোনো শ্রেণির (৬ষ্ঠ–১০ম) শিক্ষার্থী পাওয়া যাবে।</div>`;
       return;
     }
     const all = this.students
@@ -4063,7 +4063,7 @@ Object.assign(App, {
     if (!box) return;
 
     if (!results.length) {
-      box.innerHTML = `<p class="text-center py-8 text-slate-400 text-sm">এই শ্রেণী ও বিভাগে উত্তোলনের জন্য কোনো শিক্ষার্থী পাওয়া যায়নি।</p>`;
+      box.innerHTML = `<p class="text-center py-8 text-slate-400 text-sm">এই শ্রেণি ও বিভাগে উত্তোলনের জন্য কোনো শিক্ষার্থী পাওয়া যায়নি।</p>`;
       const cntEl = document.getElementById('promo-selected-count');
       if (cntEl) cntEl.textContent = '0';
       return;
@@ -4112,7 +4112,7 @@ Object.assign(App, {
             <th>শিক্ষার্থীর নাম</th>
             <th>বার্ষিক মোট নম্বর</th>
             <th>বার্ষিক GPA ও মেধাক্রম</th>
-            <th>নতুন শ্রেণী</th>
+            <th>নতুন শ্রেণি</th>
             <th>নতুন রোল (এডিটেবল)</th>
           </tr>
         </thead>
@@ -4172,7 +4172,7 @@ Object.assign(App, {
       return;
     }
 
-    if (!(await this.confirmBox(`আপনি কি নিশ্চিতভাবে ${selectedRows.length} জন শিক্ষার্থীকে ${toSession} শিক্ষাবর্ষের ${CLASS_LABELS_BN[toCls]}-তে উত্তোলন করতে চান?`, { title: 'শ্রেণী উত্তোলন', icon: '🎓', confirmText: 'উত্তোলন করুন' }))) {
+    if (!(await this.confirmBox(`আপনি কি নিশ্চিতভাবে ${selectedRows.length} জন শিক্ষার্থীকে ${toSession} শিক্ষাবর্ষের ${CLASS_LABELS_BN[toCls]}-তে উত্তোলন করতে চান?`, { title: 'শ্রেণি উত্তোলন', icon: '🎓', confirmText: 'উত্তোলন করুন' }))) {
       return;
     }
 
@@ -4304,7 +4304,7 @@ Object.assign(App, {
             <th class="w-14 text-center">রোল</th>
             <th>ইউনিক আইডি</th>
             <th>শিক্ষার্থীর নাম</th>
-            <th class="text-center">শ্রেণী ও বিভাগ</th>
+            <th class="text-center">শ্রেণি ও বিভাগ</th>
             <th class="text-center">জন্মতারিখ (ইনলাইন এডিট)</th>
             <th class="text-center">নিখুঁত বয়স (${refDate} অনুযায়ী)</th>
           </tr>
@@ -4457,7 +4457,7 @@ Object.assign(App, {
     const sel = document.getElementById('cert-student');
     const stu = this.getCertStudent();
     if (!stu) {
-      el.innerHTML = `<div class="cm-empty">এই শ্রেণী/বিভাগে কোনো শিক্ষার্থী নেই। উপরে সার্চ করুন অথবা শ্রেণী বদলান।</div>`;
+      el.innerHTML = `<div class="cm-empty">এই শ্রেণি/বিভাগে কোনো শিক্ষার্থী নেই। উপরে সার্চ করুন অথবা শ্রেণি বদলান।</div>`;
       return;
     }
     const idx = sel ? sel.selectedIndex : 0;
@@ -4490,7 +4490,7 @@ Object.assign(App, {
     this.onCertStudentChange();
   },
 
-  /* ---------- যেকোনো শ্রেণীর শিক্ষার্থী খুঁজে বের করা (নাম / আইডি / রোল) ---------- */
+  /* ---------- যেকোনো শ্রেণির শিক্ষার্থী খুঁজে বের করা (নাম / আইডি / রোল) ---------- */
   certSearch() {
     const inp = document.getElementById('cert-search');
     const box = document.getElementById('cert-search-results');
@@ -4679,7 +4679,7 @@ Object.assign(App, {
             <div><strong>পিতার নাম:</strong> ${e(stu.father)}</div>
             <div><strong>মাতার নাম:</strong> ${e(stu.mother)}</div>
             <div><strong>জন্ম তারিখ:</strong> ${e(stu.dob || '-')}</div>
-            <div><strong>শ্রেণী ও বিভাগ:</strong> ${CLASS_LABELS_BN[stu.cls]} (${GROUP_LABELS_BN[stu.group] || e(stu.group)})</div>
+            <div><strong>শ্রেণি ও বিভাগ:</strong> ${CLASS_LABELS_BN[stu.cls]} (${GROUP_LABELS_BN[stu.group] || e(stu.group)})</div>
             <div><strong>রোল নং:</strong> ${e(stu.roll)}</div>
             <div><strong>ইউনিক আইডি:</strong> ${e(stu.uid)}</div>
             <div><strong>শিক্ষাবর্ষ:</strong> ${e(stu.session)}</div>
@@ -5054,7 +5054,7 @@ Object.assign(App, {
         <span class="font-mono text-[11px] text-slate-500">${this.esc(s.uid)}</span>
         ${chip}
       </label>`;
-    }).join('') : `<div class="cm-empty">এই শ্রেণী/বিভাগে কোনো শিক্ষার্থী নেই।</div>`;
+    }).join('') : `<div class="cm-empty">এই শ্রেণি/বিভাগে কোনো শিক্ষার্থী নেই।</div>`;
     this.updateFeeSelCount();
   },
   updateFeeSelCount() {
@@ -5249,7 +5249,7 @@ Object.assign(App, {
           <div class="rc-info">
             <div><b>শিক্ষার্থী:</b> ${e(st.nameBn)}</div>
             <div><b>আইডি:</b> <span class="mono" style="font-weight:800;color:#175e6e">${e(st.uid)}</span></div>
-            <div><b>শ্রেণী:</b> ${CLASS_LABELS_BN[st.cls]} | রোল: ${e(st.roll)}</div>
+            <div><b>শ্রেণি:</b> ${CLASS_LABELS_BN[st.cls]} | রোল: ${e(st.roll)}</div>
             <div><b>বিভাগ:</b> ${GROUP_LABELS_BN[st.group] || e(st.group)}</div>
             <div style="grid-column:1/-1"><b>কোন মাসের ফি:</b> ${e(en.monthLabel)}</div>
           </div>
@@ -5516,7 +5516,7 @@ Object.assign(App, {
       }).join('');
       body.innerHTML = `
         <table id="fl-table" class="w-full text-xs border-collapse formal-table">
-          <thead><tr><th>#</th><th>রোল</th><th>আইডি</th><th>নাম</th><th>শ্রেণী</th>${this.MONTHS_BN.map(m => `<th>${m.slice(0, 4)}</th>`).join('')}<th>মোট ৳</th></tr></thead>
+          <thead><tr><th>#</th><th>রোল</th><th>আইডি</th><th>নাম</th><th>শ্রেণি</th>${this.MONTHS_BN.map(m => `<th>${m.slice(0, 4)}</th>`).join('')}<th>মোট ৳</th></tr></thead>
           <tbody>${rowsHtml || `<tr><td colspan="18" class="text-center text-slate-400 py-8">কোনো শিক্ষার্থী নেই</td></tr>`}</tbody>
           <tfoot><tr class="font-extrabold bg-blue-50"><td colspan="5" class="text-right">মাস অনুযায়ী মোট আদায়:</td>${monthTotals.map(v => `<td class="text-right font-mono">${v ? fmt(v) : '—'}</td>`).join('')}<td class="text-right font-mono">${fmt(monthTotals.reduce((a, b) => a + b, 0))}</td></tr></tfoot>
         </table>
@@ -5550,7 +5550,7 @@ Object.assign(App, {
     }).join('');
     body.innerHTML = `
       <table id="fl-table" class="w-full text-xs border-collapse formal-table">
-        <thead><tr><th>#</th><th>তারিখ</th><th>রশিদ নং</th><th>আইডি</th><th>নাম</th><th>শ্রেণী</th><th>মাস</th><th>খাত ও বিবরণ</th><th>মোট ফি</th><th>ছাড়</th><th>জমা ৳</th><th>বকেয়া</th><th>মাধ্যম</th><th class="no-print">অ্যাকশন</th></tr></thead>
+        <thead><tr><th>#</th><th>তারিখ</th><th>রশিদ নং</th><th>আইডি</th><th>নাম</th><th>শ্রেণি</th><th>মাস</th><th>খাত ও বিবরণ</th><th>মোট ফি</th><th>ছাড়</th><th>জমা ৳</th><th>বকেয়া</th><th>মাধ্যম</th><th class="no-print">অ্যাকশন</th></tr></thead>
         <tbody>${rowsHtml || `<tr><td colspan="14" class="text-center text-slate-400 py-8">কোনো পেমেন্ট রেকর্ড নেই — রশিদ তৈরি করে "সংরক্ষণ" চাপুন</td></tr>`}</tbody>
         <tfoot><tr class="font-extrabold bg-blue-50"><td colspan="8" class="text-right">সর্বমোট (বাতিল বাদে):</td><td class="text-right font-mono">${fmt(live.reduce((a, f) => a + this._feeGross(f), 0))}</td><td class="text-right font-mono">${fmt(disc)}</td><td class="text-right font-mono">${fmt(paid)}</td><td class="text-right font-mono">${fmt(due)}</td><td colspan="2" class="no-print"></td></tr></tfoot>
       </table>`;
@@ -5944,10 +5944,10 @@ Object.assign(App, {
 
     let rows;
     if (view === 'absent') {
-      thead.innerHTML = '<tr><th>#</th><th>রোল</th><th>আইডি</th><th>নাম</th><th>শ্রেণী ও বিভাগ</th><th>মোবাইল</th><th>অবস্থা</th><th></th><th class="no-print">অ্যাকশন</th></tr>';
+      thead.innerHTML = '<tr><th>#</th><th>রোল</th><th>আইডি</th><th>নাম</th><th>শ্রেণি ও বিভাগ</th><th>মোবাইল</th><th>অবস্থা</th><th></th><th class="no-print">অ্যাকশন</th></tr>';
       rows = absent.map((s, i) => `<tr><td class="text-center">${i + 1}</td><td class="text-center font-bold">${s.roll}</td><td class="font-mono">${s.uid}</td><td class="font-semibold">${this.esc(s.nameBn)}</td><td>${CLASS_LABELS_BN[s.cls]} (${GROUP_LABELS_BN[s.group]})</td><td class="font-mono">${s.mobile || '-'}</td><td class="text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800">অনুপস্থিত</span></td><td></td><td class="text-center no-print"><button onclick="App.markQrAttendance('${s.uid}','Manual')" class="text-emerald-700 font-bold text-xs hover:underline">উপস্থিত দিন</button></td></tr>`).join('');
     } else {
-      thead.innerHTML = '<tr><th>#</th><th>রোল</th><th>আইডি</th><th>নাম</th><th>শ্রেণী ও বিভাগ</th><th>আসার সময় (IN)</th><th>যাওয়ার সময় (OUT)</th><th>অবস্থা</th><th>স্ক্যান / মাধ্যম</th><th class="no-print">অ্যাকশন</th></tr>';
+      thead.innerHTML = '<tr><th>#</th><th>রোল</th><th>আইডি</th><th>নাম</th><th>শ্রেণি ও বিভাগ</th><th>আসার সময় (IN)</th><th>যাওয়ার সময় (OUT)</th><th>অবস্থা</th><th>স্ক্যান / মাধ্যম</th><th class="no-print">অ্যাকশন</th></tr>';
       rows = (view === 'out' ? out : present).map(presentRow).join('');
     }
     document.getElementById('qr-table-body').innerHTML = rows || `<tr><td colspan="10" class="text-center text-slate-400 py-8">কোনো তথ্য নেই</td></tr>`;
@@ -5979,7 +5979,7 @@ Object.assign(App, {
         <td class="text-center"><input type="checkbox" class="qb-chk w-4 h-4" data-uid="${s.uid}" ${this._qbSel.has(s.uid) ? 'checked' : ''} onchange="App.qbToggle('${s.uid}',this.checked)" /></td>
         <td class="text-center font-bold">${s.roll}</td><td class="font-mono">${s.uid}</td><td class="font-semibold">${this.esc(s.nameBn)}</td>
         <td>${GROUP_LABELS_BN[s.group] || s.group}</td><td>${st}</td></tr>`;
-    }).join('') || `<tr><td colspan="6" class="text-center text-slate-400 py-6">এই শ্রেণী/বিভাগে কোনো শিক্ষার্থী নেই</td></tr>`;
+    }).join('') || `<tr><td colspan="6" class="text-center text-slate-400 py-6">এই শ্রেণি/বিভাগে কোনো শিক্ষার্থী নেই</td></tr>`;
     this._qbUpdateCount();
   },
 
