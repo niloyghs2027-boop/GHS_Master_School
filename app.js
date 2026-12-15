@@ -1560,7 +1560,7 @@ Object.assign(App, {
             <th>রোল</th>
             <th>শিক্ষার্থীর নাম</th>
             ${daysHeader}
-            <th>শিখন দিন</th>
+            <th>শিখন দিবস</th>
             <th>উপস্থিতি (P)</th>
           </tr>
         </thead>
@@ -3781,8 +3781,7 @@ Object.assign(App, {
               <p class="ms-school-addr">${this.esc(this.settings.address)} • স্থাপিত: ${this.esc(this.settings.estd)}</p>
 
               <div class="ms-title">
-                <div class="font-extrabold text-[15px] text-amber-200 tracking-wide">একাডেমিক ট্রান্সক্রিপ্ট ও প্রগতিপত্র</div>
-                <div class="text-[11px] font-bold uppercase tracking-widest text-blue-100">ACADEMIC TRANSCRIPT — ${EXAM_LABELS_BN[mode]} (${this.session})</div>
+                <div class="text-[11px] font-bold uppercase tracking-widest text-blue-100">ACADEMIC TRANSCRIPT — (${this.session})</div>
               </div>
             </div>
 
