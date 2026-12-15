@@ -3825,9 +3825,9 @@ Object.assign(App, {
                 <th class="text-left">বিষয়ের নাম</th>
                 <th>পূর্ণমান</th>
                 <th>সর্বোচ্চ</th>
-                ${isCombined ? `<th>অর্ধবার্ষিক</th><th>বার্ষিক</th>` : ''}
-                <th>লিখিত</th>
-                <th>MCQ</th>
+                ${isCombined ? `<th>অর্ধবার্ষিক মোট</th><th>বার্ষিক মোট</th>` : ''}
+                <th>লিখিত গড়</th>
+                <th>MCQ গড়</th>
                 <th>ব্যবহারিক</th>
                 <th>প্রাপ্ত মোট</th>
                 <th>লেটার গ্রেড</th>
