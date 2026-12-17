@@ -3851,7 +3851,7 @@ Object.assign(App, {
                 <span class="bg-emerald-600 text-white px-2 py-0.2 rounded-full text-[9.5px]"> </span>
               </div>
               <div class="grid grid-cols-4 gap-1 text-center">
-                <div class="bg-white border rounded p-1"><div class="text-slate-500 text-[9px]">শিখন দিন</div><div class="font-extrabold text-xs">${att.working} </div></div>
+                <div class="bg-white border rounded p-1"></div>
                 <div class="bg-white border rounded p-1"><div class="text-emerald-700 text-[9px]">উপস্থিত (P)</div><div class="font-extrabold text-xs text-emerald-700"> </div></div>
                 <div class="bg-white border rounded p-1"><div class="text-rose-600 text-[9px]">অনুপস্থিত (A)</div><div class="font-extrabold text-xs text-rose-600"> </div></div>
                 <div class="bg-white border rounded p-1"><div class="text-amber-700 text-[9px]"> </div><div class="font-extrabold text-xs text-amber-700"></div> </div>
