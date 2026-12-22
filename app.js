@@ -279,6 +279,7 @@ const App = {
       this.subjects = this.subjects.map(s => ({ ...s, cfgV: 2 }));     // বৈধ পুরোনো ডাটায় একবার চিহ্ন বসানো
       await this.db.bulkPut('subjects', this.subjects);
     }
+    await this._repairJuniorPairs();
 
     this.students = await this.db.getAll('students');
     this.attendance = await this.db.getAll('attendance');
@@ -287,6 +288,35 @@ const App = {
     this.fees = await this.db.getAll('fees');
     // ছবি না থাকলে (যেমন ব্যাকআপ/ইমপোর্ট থেকে) অটো প্লেসহোল্ডার বসানো — ভাঙা ছবি আসবে না
     this.students.forEach(s => { if (!s.photo) s.photo = this.generatePlaceholderAvatar(s.nameEn || s.nameBn || 'S'); });
+  },
+
+  /**
+   * ৬ষ্ঠ–৮ম: বাংলা ১০১+১০২ এবং ইংরেজি ১০৭+১০৮ সমন্বিত হতেই হবে। পুরোনো সেভ-করা ডাটায় জোড়া-চিহ্ন (pairGroup)
+   * না থাকলে পত্র দুটি আলাদা বিষয় হিসেবে GPA-তে যোগ হতো। প্রতিটি রেকর্ডে একবারই চালানো হয় (pairFix) —
+   * পরে আপনি নিজে ব্লক বদলালে বা ভাঙলে তা আর ওভাররাইট হবে না।
+   */
+  async _repairJuniorPairs() {
+    const isJunior = s => (s.classes || []).length > 0 && s.classes.every(c => ['6', '7', '8'].includes(String(c)));
+    const changed = new Map();
+    [['101', '102', 'BANGLA', 'বাংলা', 'partwise'], ['107', '108', 'ENGLISH', 'ইংরেজি', 'total']].forEach(([c1, c2, pg, name, rule]) => {
+      const firsts = this.subjects.filter(s => String(s.code) === c1 && isJunior(s));
+      const seconds = this.subjects.filter(s => String(s.code) === c2 && isJunior(s));
+      firsts.forEach(a => seconds.forEach(b => {
+        if (!a.classes.some(c => b.classes.map(String).includes(String(c)))) return;
+        if (a.pairFix && b.pairFix) return;
+        if (a.pairGroup && a.pairGroup === b.pairGroup) { changed.set(a.id, a); changed.set(b.id, b); return; }
+        const src = [a, b].find(x => x.pairGroup === pg) || {};
+        [a, b].forEach(x => {
+          x.pairGroup = pg;
+          x.blockName = src.blockName || name;
+          x.passRule = src.passRule || rule;
+          changed.set(x.id, x);
+        });
+      }));
+    });
+    const items = [...changed.values()].filter(s => !s.pairFix);
+    items.forEach(s => { s.pairFix = 1; });
+    if (items.length) await this.db.bulkPut('subjects', items);
   },
 
   /**
@@ -2740,7 +2770,7 @@ Object.assign(App, {
   /** ব্লকের সব সদস্যে একই নাম/নিয়ম বসানো (বা ব্লক সরানো) — নতুন অবজেক্ট লিখে, মূল অবজেক্ট বদলায় না */
   _withBlock(sub, pg, name, rule) {
     const { pairGroup, blockName, passRule, ...rest } = sub;
-    const out = { ...rest, classes: [...sub.classes], cfgV: 2 };
+    const out = { ...rest, classes: [...sub.classes], cfgV: 2, pairFix: 1 };
     if (pg) { out.pairGroup = pg; out.blockName = name; out.passRule = rule; }
     return out;
   },
@@ -6302,7 +6332,12 @@ Object.assign(App, {
   getPartPassLimit(sub, key) {
     const mx = this._n(sub && sub[key]);
     if (!mx) return 0;
-    if (sub.pairGroup) return this.getPassMarkLimit(mx);            // ব্লক-বিষয়: আগের মতোই
+    if (sub.pairGroup) {
+      // ৬ষ্ঠ–৮ম সমন্বিত পত্রে আলাদা পাস নম্বর নেই ("প্রতিটিতে আলাদা পাস" নিয়ম ছাড়া) — তাই পত্রে লাল সতর্কতা আসবে না
+      const junior = (sub.classes || []).some(c => ['6', '7', '8'].includes(String(c)));
+      if (junior && this.getBlockRule(sub) !== 'each') return 0;
+      return this.getPassMarkLimit(mx);                             // অন্য ব্লক-বিষয়: আগের মতোই
+    }
     const P = this.getPassPolicy(sub);
     return P.parts[key] === 'sep' ? this._polLimit(P, mx) : 0;
   },
