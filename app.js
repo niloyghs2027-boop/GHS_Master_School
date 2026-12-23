@@ -3774,7 +3774,7 @@ Object.assign(App, {
           <td class="text-center font-mono font-bold text-blue-900">${d.sub.code}</td>
           <td class="font-bold text-slate-900">
             ${d.sub.name}
-            ${d.isOptional ? '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 5px;border-radius:4px;font-size:9px;margin-left:4px;">৪র্থ বিষয় (ঐচ্ছিক)</span>' : ''}
+            ${d.isOptional ? '<span style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:1px 5px;border-radius:4px;font-size:9px;margin-left:4px;">৪র্থ বিষয় </span>' : ''}
           </td>
           <td class="text-center font-semibold">${d.fullMarks}</td>
           <td class="text-center font-bold text-indigo-700">${highestBySub[d.sub.code] || 0}</td>
@@ -3811,7 +3811,7 @@ Object.assign(App, {
               <p class="ms-school-addr">${this.esc(this.settings.address)} • স্থাপিত: ${this.esc(this.settings.estd)}</p>
 
               <div class="ms-title">
-                <div class="text-[18px] font-bold uppercase tracking-widest text-blue-100">ACADEMIC TRANSCRIPT — (${this.session})</div>
+                <div class="text-[18px] font-bold uppercase tracking-widest text-blue-100">ACADEMIC TRANSCRIPT — ${this.session}</div>
               </div>
             </div>
 
@@ -3834,13 +3834,13 @@ Object.assign(App, {
           <div style="background: rgba(255,255,255,0.55);"
                class="flex justify-between items-center gap-3 p-2 border border-blue-300 rounded-xl">
             <div class="grid grid-cols-3 gap-x-4 gap-y-1.5 flex-1 text-[12.5px]">
-              <div><strong>শিক্ষার্থীর নাম:</strong> <span class="font-extrabold text-blue-950">${this.esc(s.nameBn)}</span></div>
-              <div><strong>Name (English):</strong> <span class="font-bold text-slate-800">${this.esc(s.nameEn)}</span></div>
-              <div><strong>ইউনিক আইডি:</strong> <span class="font-mono font-extrabold text-blue-700">${s.uid}</span></div>
+              <div><strong>শিক্ষার্থীর নাম:</strong> <span>${this.esc(s.nameBn)}</span></div>
+              <div><strong>Name (English):</strong> <span>${this.esc(s.nameEn)}</span></div>
+              <div><strong>ইউনিক আইডি:</strong> <span>${s.uid}</span></div>
               <div><strong>পিতার নাম:</strong> ${this.esc(s.father)}</div>
               <div><strong>মাতার নাম:</strong> ${this.esc(s.mother)}</div>
-              <div><strong>শ্রেণি ও বিভাগ:</strong> <span class="font-bold text-indigo-900">${CLASS_LABELS_BN[s.cls]} (${GROUP_LABELS_BN[s.group]})</span></div>
-              <div><strong>শ্রেণি রোল:</strong> <span class="font-extrabold bg-amber-200 text-slate-950 px-2 py-0.2 rounded">${s.roll}</span></div>
+              <div><strong>শ্রেণি ও বিভাগ:</strong> <span>${CLASS_LABELS_BN[s.cls]} (${GROUP_LABELS_BN[s.group]})</span></div>
+              <div><strong>শ্রেণি রোল:</strong> <span class=" bg-amber-200 text-slate-950 px-2 py-0.2 rounded">${s.roll}</span></div>
               <div><strong>জন্ম তারিখ :</strong> ${s.dob || '-'} </div>
               <div><strong>মেধাক্রম (Merit):</div>
             </div>
