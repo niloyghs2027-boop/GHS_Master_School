@@ -3917,6 +3917,7 @@ Object.assign(App, {
             <div class="text-center"><div class="h-10"></div><div class="border-t border-blue-900 px-3 pt-0.5 font-bold">অভিভাবক</div></div>
             <div class="text-center"><div class="h-10"></div><div class="border-t border-blue-900 px-3 pt-0.5 font-bold">শ্রেণি শিক্ষক</div></div>
             </div>
+            <div>
             <div class="text-center">
               ${this.settings.hmSig ? `<img src="${this.settings.hmSig}" class="h-10 mx-auto object-contain" />` : `<div class="h-10"></div>`}
               <div class="border-t border-blue-900 px-3 pt-0.5 font-bold">প্রধান শিক্ষক</div>
